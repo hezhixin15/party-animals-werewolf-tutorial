@@ -10,6 +10,22 @@
 
 目前只支持键鼠操控
 
+## 下载
+
+到 **[Releases](https://github.com/hezhixin15/party-animals-werewolf-tutorial/releases/latest)** 页面下载（任选一种）：
+
+| 文件 | 大小 | 说明 |
+|---|---|---|
+| `PartyAnimals_WerewolfTutorial_Setup.exe` | 168.5 MB | **推荐**。双击安装到当前用户目录（无需管理员权限），自动创建桌面 / 开始菜单快捷方式；安装目录自带 `卸载程序.exe`，也可在「设置 → 应用」或控制面板「程序和功能」中卸载 |
+| `PartyAnimals_WerewolfTutorial_Portable.exe` | 58.5 MB | 单文件免安装，双击即玩。首次启动会自动解压到 `%LOCALAPPDATA%\MengshouParty\Corridor3D`，之后直接启动 |
+| `Corridor3D_Win64.zip` | 46.9 MB | 免安装压缩包，解压后双击 `Corridor3D.exe`（所有文件需放在同一目录） |
+
+- 系统要求：Windows 10 / 11 64 位；无需安装额外运行库或 .NET。
+- 安装完成后，双击桌面上的「猛兽派对 · 狼人杀教学演示」快捷方式即可开始。
+- 程序未做数字签名，若弹出「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可。
+- 每个附件的 SHA-256 校验值见 Release 里的 `SHA256SUMS.txt`。
+
+
 
 ## 内容与特色
 
