@@ -723,8 +723,10 @@ public class TutorialDirector : MonoBehaviour
             if (stepIndex == 1 && skills.IsTransformed && skills.CopiedAppearanceId == "App_3")
             {
                 AdvanceStep();
-                // 真 3 号从折返段的岗位出发：先到 WP_B_Mid(-10,0)，再经拐角 (-10,-10) 走进段 A 直到入口，来回巡逻
-                if (npc3 != null) npc3.StartPatrol(0, 6, 3, -1);
+                // 真 3 号从折返段岗位出发，经拐角 (-10,-10) 走进段 A，
+                // 然后在 2 号所在的这一段来回走（路点索引 2=WP_A_Bend(-10,-10) ↔ 1=WP_A_Mid(2,-10)），
+                // 这样它一定会走到 2 号身边，被 2 号看到「两个 3 号」。
+                if (npc3 != null) npc3.StartPatrol(1, 2, 2, -1);
                 Toast("变身成功！真 3 号开始沿走廊巡逻——去 5 号面前演戏吧", 3.4f);
             }
             else if (stepIndex <= 1)
@@ -749,16 +751,29 @@ public class TutorialDirector : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 露馅判定（教学简化）：2 号同时看到两个「3 号」——
+    ///   ① 玩家当前确实是 3 号的外观；
+    ///   ② 玩家站在 2 号身边（同一段走廊、距离够近）；
+    ///   ③ 真 3 号也走到了 2 号身边。
+    /// 三个条件都满足就触发露馅卡。
+    /// </summary>
     private bool ExposeCondition()
     {
         Vector3 p3 = npc3.transform.position;
         Vector3 p2 = npc2.transform.position; // 2 号在段 A (-4, -10)，面朝 +x（入口方向）
         Vector3 pp = playerT.position;
-        bool npc3Near2 = p3.z < -7.5f && (p3 - p2).magnitude < 6.5f; // 真 3 号沿走廊走进段 A、来到 2 号附近
+
         bool looksLike3 = playerApp != null && playerApp.AppearanceId == "App_3"; // 玩家当前是 3 号外观
-        bool playerInLegA = pp.z < -7.5f && pp.x > p2.x + 0.8f && pp.x < 14f; // 玩家在段 A、位于 2 号面前（2 号视野内）
-        bool playerNear2 = (pp - p2).magnitude < 20f; // 在 2 号 20 m 视野范围内
-        return npc3Near2 && looksLike3 && playerInLegA && playerNear2;
+
+        // 玩家与真 3 号都在 2 号身边（同一段走廊 z<-7.5、距离 2 号 < 7 米）
+        bool playerNear2 = pp.z < -7.5f && (pp - p2).magnitude < 7f;
+        bool npc3Near2 = p3.z < -7.5f && (p3 - p2).magnitude < 7f;
+
+        // 玩家与真 3 号不能站在一起——必须是「两个 3 号」被分别看到
+        bool separated = (pp - p3).magnitude > 1.6f;
+
+        return looksLike3 && playerNear2 && npc3Near2 && separated;
     }
 
     private void TriggerExpose()
