@@ -56,9 +56,9 @@
 
 ## 字体与许可
 
-- 界面字体：**Noto Sans SC Regular**，Copyright 2014-2020 Adobe，SIL Open Font License 1.1，授权全文见 [OFL.txt](小游戏/Corridor3D/Assets/Fonts/OFL.txt)。
-- 代码：MIT License，见 `LICENSE`（待补）。
-- 文档、文案与截图：CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）。
+- **本项目采用「仅禁止商用」的自定义许可**：见 [LICENSE](LICENSE)。可以自由学习、研究、修改、二次创作和公开分享，**唯独不得用于商业用途**（收费产品、广告变现、内购、众筹、企业商用、付费定制等均属商业用途）。
+- 界面字体：**Noto Sans SC / KR / Thai**，SIL Open Font License 1.1，授权全文见 [OFL.txt](小游戏/Corridor3D/Assets/Fonts/OFL.txt)。字体按其原始授权分发，不受上述禁止商用条款约束。
+- Unity / 团结引擎自带资源（TMP 的 LiberationSans 字体、EmojiOne 图集等）同样按其原始授权分发，归属说明保留在 `Assets/TextMesh Pro/` 内。
 - 《猛兽派对》的名称、角色名称与相关设定版权归其权利人所有，**不在上述许可范围内**，本项目与权利人无关联。
 
 可以下载仓库的“狼人杀人物介绍.xlsx”你可以把.xlsx给AI，对ai说“你现在扮演面试官，你问我这个文档里面的内容，然后我来答题，我答错或者是不知道，你就纠正我告诉我答案，然后我记下来，然后等我说可以了，你再考我下一道题，我错误或者是不会的记下来，然后考完所有题目后根据我答题情况打评分，满分100分，然后重新来一轮，专门考上一次不会或者是出错的题”

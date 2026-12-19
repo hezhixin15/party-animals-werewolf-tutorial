@@ -1,21 +1,128 @@
-MIT License
+《猛兽派对》狼人杀教学演示 · 非商业使用许可
+Non-Commercial Use License (NC)
 
+版权所有 (c) 2026 party-animals-werewolf-tutorial contributors
 Copyright (c) 2026 party-animals-werewolf-tutorial contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+本协议由本项目作者原创制定。它只施加一项限制：**禁止商业用途**。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+请注意：本协议仅适用于本项目作者原创的部分（源代码、文档、界面文案、翻译、截图等），
+第三方素材与第三方知识产权不适用本协议，见第 5 节与第 6 节。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+────────────────────────────────────────────────────────────────────────
+1. 定义
+
+"本项目" 指本仓库及其随附的发布产物（安装程序、单文件可执行程序、压缩包等）。
+
+"您" 指行使本协议所授予权利的个人或实体。
+
+"原创部分" 指由本项目作者创作的代码、脚本文档、界面文案、翻译、截图、构建脚本与图标等。
+
+"商业用途" 指下列任何一种用途：
+  (a) 以盈利或获取商业利益为目的的使用、复制、修改或分发；
+  (b) 将本项目或其衍生作品用于任何收费产品、收费服务、付费下载、广告变现、
+      众筹、赞助、订阅、内购或以任何形式直接或间接获取经济利益的活动；
+  (c) 将本项目用于企业内部的生产、经营、营业性项目或对外提供的商业服务；
+  (d) 将本项目或其衍生作品作为收费产品的一部分出售、出租、出借或提供商业授权；
+  (e) 以本项目为基础提供付费定制、代开发、托管或其他任何形式的商业服务。
+  上述 (a)~(e) 无论是否直接收取费用，只要使用者为商业实体经营目的，或可预期获得商业利益，
+  即视为商业用途。
+
+"非商业用途" 指不属于上述商业用途的使用，包括个人学习、研究、教学、评估、
+非营利活动、公开发布、公益活动、学术交流等。
+
+────────────────────────────────────────────────────────────────────────
+2. 授权
+
+在您遵守本协议全部条款的前提下，本项目作者授予您一项不可撤销的、免版税的、
+可再许可的（限于本协议条款范围内）许可，允许您：
+
+  (a) 复制、下载、克隆、运行本项目；
+  (b) 在非商业用途范围内使用、修改、翻译、改编本项目的原创部分；
+  (c) 在非商业用途范围内分发、转发公开展示本项目的原创部分（含再分发修改后的版本）；
+  (d) 出于个人学习、研究、教学或评估目的，将本项目包含在您的作品或收藏中。
+
+上述许可不包含任何形式的商标权、专利权或其他知识产权授权。
+
+────────────────────────────────────────────────────────────────────────
+3. 限制条款
+
+  3.1 非商业性
+      您不得将本项目或其衍生作品的任何部分用于商业用途（定义见第 1 节）。
+      违反本条时，本协议授予您的全部权利自动终止。
+
+  3.2 保留声明
+      在任何副本、分发或衍生作品中，必须保留本文件（LICENSE）全文以及原创部分中
+      版权声明与致谢信息的完整性。
+
+  3.3 署名
+      以再分发形式公开本项目或其衍生作品时，请以适当方式注明原作者、项目名称与
+      原始仓库链接；若原作品含有第三方归属信息，请一并保留。
+
+  3.4 不得暗示背书
+      未经作者书面许可，不得使用作者姓名、名称、标识或仓库地址为其作品作背书或推广。
+
+────────────────────────────────────────────────────────────────────────
+4. 免责声明与责任限制
+
+  4.1 本项目按"现状"提供，不附带任何明示或默示的担保，包括但不限于对适销性、
+      特定用途适用性、非侵权及不侵权的担保。
+  4.2 在法律允许的最大范围内，作者不对因使用或无法使用本项目而产生的任何直接、间接、
+      附带、特殊或后果性损害承担责任。
+  4.3 您对使用本项目的一切行为及其后果负责，并应自行确保其使用方式符合所在地法律。
+
+────────────────────────────────────────────────────────────────────────
+5. 第三方素材与第三方授权（不适用本协议）
+
+本项目包含或依赖以下第三方内容。它们**各自适用其原始授权**，不受本协议第 3.1 条
+"禁止商业用途"的约束；本项目作者仅按原始授权分发它们：
+
+  5.1 界面字体
+      Noto Sans SC、Noto Sans KR、Noto Sans Thai
+      授权：SIL Open Font License 1.1
+      版权：© 2014-2020 Adobe / © 2014-2021 Adobe / © 2022 The Noto Project Authors
+      授权全文：Assets/Fonts/OFL.txt
+
+      说明：依 OFL 1.1，字体可随更大作品一并分发，该更大作品可采用不同授权；
+      字体文件本身仍按 OFL 授权分发。OFL 允许商业使用，因此他人将本项目用于商业
+      场景时，这些字体依然可以合法使用——这不构成对本协议的违反。
+
+  5.2 Unity / 团结引擎自带资源
+      TextMesh Pro 基础资源（如 LiberationSans 字体，SIL OFL 1.1；
+      EmojiOne 表情图集，图集部分为 CC BY 4.0、JSON 等非图集部分为 MIT）
+      归属说明文件位于 Assets/TextMesh Pro 内。
+
+      说明：CC BY 4.0 与 MIT 均允许商业使用，故同样不适用本协议的第 3.1 条。
+
+  5.3 Unity / 团结引擎软件包
+      由引擎官方仓库按各自协议提供，未随本仓库分发，详见 Packages/manifest.json
+      与各包自带的许可证文件。
+
+────────────────────────────────────────────────────────────────────────
+6. 第三方知识产权（不在授权范围内）
+
+本项目为非官方粉丝教学作品，与《猛兽派对》的开发、发行方没有任何关联，也未获得
+其授权或认可。
+
+  6.1 《猛兽派对》的名称、角色名称、角色设定、相关世界观与表述，
+      以及本仓库中对这些内容的引用与整理（如 Assets/Docs/狼人杀角色规则.md、
+      狼人杀/狼人杀人物介绍.txt 等），其权利与商标归其各自权利人所有，
+      不属于本协议第 2 节授予的许可范围，亦不受本协议第 3.1 条约束。
+  6.2 本项目不包含任何来自《猛兽派对》官方的 Logo、宣传图、角色立绘、模型、音频
+      或其他美术素材；场景中的全部形象均由基础几何体与程序化材质生成。
+  6.3 若上述权利人认为本项目内容不妥，请通过仓库 Issue 联系作者，作者将及时处理。
+
+────────────────────────────────────────────────────────────────────────
+7. 终止
+
+  7.1 您违反本协议任一条款时，本协议授予您的权利自违反之日起自动终止。
+  7.2 权利终止后，您应停止使用并删除全部副本。已合法公开分发的部分不受影响。
+
+────────────────────────────────────────────────────────────────────────
+8. 其他条款
+
+  8.1 本协议构成您与作者之间关于本项目的完整约定，仅取代此前关于授权方式的沟通。
+  8.2 若本协议的某一条款被认定为不可执行，其余条款仍然有效。
+  8.3 本协议的翻译版本仅供参考，以中文原文为准。
+
+许可授予者：party-animals-werewolf-tutorial contributors
