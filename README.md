@@ -1,71 +1,91 @@
-# 《猛兽派对》狼人杀教学演示（非官方粉丝作品）
+# Party Animals · Werewolf Tutorial (Unofficial Fan Project)
 
-> **非官方声明**：本项目是玩家自制的非官方粉丝教学作品，与《猛兽派对》官方及其开发、发行方没有任何关联，也未获得官方授权或认可。《猛兽派对》名称、角色名称及相关设定的版权与商标归其权利人所有。
+<p align="center">
+  <strong>English</strong> &nbsp;|&nbsp;
+  <a href="README.zh-CN.md">简体中文</a> &nbsp;|&nbsp;
+  <a href="README.pt-BR.md">Português (Brasil)</a> &nbsp;|&nbsp;
+  <a href="README.ja.md">日本語</a> &nbsp;|&nbsp;
+  <a href="README.th.md">ไทย</a> &nbsp;|&nbsp;
+  <a href="README.zh-TW.md">繁體中文（台灣）</a> &nbsp;|&nbsp;
+  <a href="README.es-ES.md">Español (España)</a> &nbsp;|&nbsp;
+  <a href="README.ko.md">한국어</a> &nbsp;|&nbsp;
+  <a href="README.fr.md">Français</a> &nbsp;|&nbsp;
+  <a href="README.de.md">Deutsch</a>
+</p>
+
+> **Unofficial disclaimer**: This project is an unofficial fan-made tutorial. It is not affiliated with, endorsed by, or authorized by the developers or publishers of *Party Animals*. The *Party Animals* name, character names and related settings are the property of their respective rights holders.
 >
-> **完全免费**：本项目没有内购、广告或付费内容，**不接受任何形式的捐赠与赞助**，也没有任何收款渠道；如遇他人以本项目名义收费或募捐，均为冒充。
+> **Completely free**: This project has no in-app purchases, no ads and no paid content. It **does not accept donations or sponsorships of any kind** and has no payment channel whatsoever. Anyone charging money or soliciting donations under this project's name is impersonating the author.
 >
-> 仅供学习与交流使用。若权利人认为内容不妥，请通过 Issue 联系，我会立即处理或下架。
+> For learning and exchange only. If the rights holder considers any content inappropriate, please open an Issue and it will be handled or taken down immediately.
 
-用 3D 走廊 + 可操控角色，把《猛兽派对》狼人杀模式的规则和 24 个身份的玩法做成可以亲手操作的互动教学。每个角色都有独立关卡：角色卡 → 讲解卡 → 任务演练 → 会议投票 → 3 道小测。
+A 3D corridor plus a controllable character turn the rules of the *Party Animals* werewolf mode and the gameplay of all **24 identities** into an interactive tutorial you can actually play. Every character has its own level: role card → briefing card → mission practice → meeting vote → 3 quiz questions.
 
-目前只支持键鼠操控
+Keyboard and mouse only.
 
-## 下载
+## Download
 
-到 **[Releases](https://github.com/hezhixin15/party-animals-werewolf-tutorial/releases/latest)** 页面下载（任选一种）：
+Go to the **[Releases](https://github.com/hezhixin15/party-animals-werewolf-tutorial/releases/latest)** page and download one of these:
 
-| 文件 | 大小 | 说明 |
+| File | Size | Notes |
 |---|---|---|
-| `PartyAnimals_WerewolfTutorial_Setup.exe` | 168.5 MB | **推荐**。双击安装到当前用户目录（无需管理员权限），自动创建桌面 / 开始菜单快捷方式；安装目录自带 `卸载程序.exe`，也可在「设置 → 应用」或控制面板「程序和功能」中卸载 |
-| `PartyAnimals_WerewolfTutorial_Portable.exe` | 58.5 MB | 单文件免安装，双击即玩。首次启动会自动解压到 `%LOCALAPPDATA%\MengshouParty\Corridor3D`，之后直接启动 |
-| `Corridor3D_Win64.zip` | 46.9 MB | 免安装压缩包，解压后双击 `Corridor3D.exe`（所有文件需放在同一目录） |
+| `PartyAnimals_WerewolfTutorial_Setup.exe` | 168.5 MB | **Recommended.** Double-click to install into the current user folder (no administrator rights needed); desktop and Start menu shortcuts are created automatically; the install folder ships with `卸载程序.exe` and can also be removed from Settings → Apps or Control Panel → Programs and Features |
+| `PartyAnimals_WerewolfTutorial_Portable.exe` | 58.5 MB | Single file, no installation — just double-click it. On first launch it unpacks itself into `%LOCALAPPDATA%\MengshouParty\Corridor3D`, then starts directly |
+| `Corridor3D_Win64.zip` | 46.9 MB | Portable archive — extract it and run `Corridor3D.exe` (keep every file in the same folder) |
 
-- 系统要求：Windows 10 / 11 64 位；无需安装额外运行库或 .NET。
-- 安装完成后，双击桌面上的「猛兽派对 · 狼人杀教学演示」快捷方式即可开始。
-- 程序未做数字签名，若弹出「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可。
-- 每个附件的 SHA-256 校验值见 Release 里的 `SHA256SUMS.txt`。
+- System requirements: Windows 10 / 11 64-bit; no extra runtime or .NET installation needed.
+- After installing, double-click the “猛兽派对 · 狼人杀教学演示” shortcut on your desktop to start.
+- The program is not digitally signed. If Windows shows “Windows protected your PC”, click “More info → Run anyway”. Some antivirus tools may report a false positive on the self-extracting launcher.
+- SHA-256 checksums for every attachment are provided in `SHA256SUMS.txt` inside the Release.
 
+## Features
 
+- **All 24 roles are playable**: the Face-Shifter, the Peanut Pal, plus 22 role trials (11 villagers, 7 killers, 4 neutrals).
+- **3D corridor stage**: a U-shaped corridor (14 m switchback section), six NPCs numbered 1–6, a red “Emergency Meeting Button”, and a full meeting flow with speeches, voting and vote counting.
+- **Complete teaching loop**: pick a role → briefing card (role / faction / skill / objective / teaching simplifications) → 2–3 mission steps → results card → 3 quiz questions (you can skip a single question or the whole quiz).
+- **You learn even when you die**: the Streamer and the Screamer get tackled, knocked down and greyed out, after which the meeting starts automatically; a dead player's vote buttons are disabled, so you can only watch the vote being counted.
+- **10 interface languages**: 简体中文, Português (Brasil), 日本語, ไทย, 繁體中文（台灣), Español (España), 한국어, Français, Deutsch and English. The language is picked from your system locale on first launch (unsupported locales fall back to English); press ESC in game and click the globe icon labelled “语言管理” to switch at any time — your choice is remembered. The installer and uninstaller support the same 10 languages.
+- **Sharp on 1K / 2K / 4K**: TMP dynamic font sampled at 96 px with a 4096 atlas; the UI scales proportionally from a 1920×1080 base.
+- **Open-source fonts**: the interface uses Noto Sans SC / KR / Thai (all under the SIL OFL 1.1), which may be redistributed freely with the project.
 
-## 内容与特色
+## Controls
 
-- **24 个角色全部可训练**：变脸杀手、花生侠 + 22 个角色试炼（11 个良民、7 个杀手、4 个中立）。
-- **3D 走廊场景**：U 形走廊（14 米折返段）、6 个 NPC 依次编号 1~6 号、红色「紧急会议按钮」、会议发言 / 投票 / 唱票。
-- **完整教学闭环**：选角 → 讲解卡（角色 / 阵营 / 技能 / 目标 / 教学简化）→ 2~3 步任务 → 结算卡 → 3 道小测（可跳过单题或跳过全部）。
-- **阵亡也能学**：主播侠、尖叫侠被袭击后有冲撞、倒地、灰化演出，随后自动进入会议，阵亡玩家投票按钮不可选、只能旁观唱票。
-- **支持 1K / 2K / 4K**：TMP 动态字体 96px 采样、4096 单图集；界面按 1920×1080 等比缩放。
-- **开源字体**：界面使用 Noto Sans SC（SIL OFL 1.1），可自由随项目分发。
-加入「10 种界面语言」说明，在 ESC 那行补上「右上角地球图标「语言管理」」
-
-## 操作
-
-| 按键 | 作用 |
+| Key | Action |
 |---|---|
-| WASD / 方向键 | 移动 |
-| 滑动鼠标 | 转动视角（Q / E 可键盘转向） |
-| Shift / Space | 冲刺 / 跳跃 |
-| F | 互动：对话、拉紧急会议按钮（2 米内）；工程侠 / 普通杀手在井盖旁长按约 1 秒钻入 |
-| V | 技能键：调查 / 出刀 / 暗杀 / 击杀 / 感染 / 安放炸弹 / 开雷达 / 吞噬（靠近目标 2 米内） |
-| C | 变脸杀手复制 / 变身；试炼中为隐身 / 翻滚 / 静音等技能 |
-| Tab | 工程侠 / 普通杀手查看井盖位置 |
-| 鼠标左键 / 右键 | 炸弹杀手传递炸弹 / 雷达侠收起设备 |
-| ESC | 暂停菜单：继续游戏 / 重新开始此关卡 / 选择其他角色 |
-| R | 重新开始本关 |
-| H | 显示 / 隐藏任务提示 |
+| WASD / arrow keys | Move |
+| Move the mouse | Turn the camera (Q / E also rotate) |
+| Shift / Space | Sprint / jump |
+| F | Interact: talk, pull the Emergency Meeting Button (within 2 m); the Engineer and the Common Killer drill into a manhole by holding F for about a second |
+| V | Skill key: investigate / stab / assassinate / kill / infect / plant a bomb / deploy radar / devour (target must be within 2 m) |
+| C | Copy or transform as the Face-Shifter; in trials it is stealth / roll / silence |
+| Tab | Show manhole positions (Engineer / Common Killer) |
+| Mouse left / right | Pass the bomb / put the radar device away |
+| ESC | Pause menu: resume, restart this level, choose another role; the globe icon in the top-right opens “语言管理” for the 10 interface languages |
+| R | Restart the current level |
+| H | Show / hide the task hints |
 
+## Fonts and licensing
 
-## 字体与许可
+- **This project uses a custom “non-commercial only” license**: see [LICENSE](LICENSE). You are free to study, modify, remix and share it publicly — the only restriction is that it **must not be used for commercial purposes** (paid products, ad monetization, in-app purchases, crowdfunding, company use and paid customization all count as commercial use).
+- Interface fonts: **Noto Sans SC / KR / Thai**, SIL Open Font License 1.1, full text in [OFL.txt](小游戏/Corridor3D/Assets/Fonts/OFL.txt). The fonts are distributed under their own license and are not affected by the non-commercial clause above.
+- Resources shipped with Unity / Tuanjie Engine (the TMP LiberationSans font, the EmojiOne sprite sheet, etc.) are distributed under their own licenses as well; the attribution files are kept in `Assets/TextMesh Pro/`.
+- The *Party Animals* name, character names and related settings belong to their rights holders and are **not covered by the license above**; this project has no affiliation with them.
 
-- **本项目采用「仅禁止商用」的自定义许可**：见 [LICENSE](LICENSE)。可以自由学习、研究、修改、二次创作和公开分享，**唯独不得用于商业用途**（收费产品、广告变现、内购、众筹、企业商用、付费定制等均属商业用途）。
-- 界面字体：**Noto Sans SC / KR / Thai**，SIL Open Font License 1.1，授权全文见 [OFL.txt](小游戏/Corridor3D/Assets/Fonts/OFL.txt)。字体按其原始授权分发，不受上述禁止商用条款约束。
-- Unity / 团结引擎自带资源（TMP 的 LiberationSans 字体、EmojiOne 图集等）同样按其原始授权分发，归属说明保留在 `Assets/TextMesh Pro/` 内。
-- 《猛兽派对》的名称、角色名称与相关设定版权归其权利人所有，**不在上述许可范围内**，本项目与权利人无关联。
+## Practice the character list with AI (optional)
 
-可以下载仓库的“狼人杀人物介绍.xlsx”你可以把.xlsx给AI，对ai说“你现在扮演面试官，你问我这个文档里面的内容，然后我来答题，我答错或者是不知道，你就纠正我告诉我答案，然后我记下来，然后等我说可以了，你再考我下一道题，我错误或者是不会的记下来，然后考完所有题目后根据我答题情况打评分，满分100分，然后重新来一轮，专门考上一次不会或者是出错的题”
+The repository ships `狼人杀/狼人杀人物介绍.xlsx`, the character reference table. You can hand it to an AI and paste this prompt:
 
+```text
+You are now the interviewer. Only ask me questions based on the document I give you.
+Ask one question at a time. If I answer incorrectly or say I don't know, tell me the
+correct answer, explain it, and note the question down. Wait until I say "go on"
+before asking the next question. Once every question is done, score my answers out
+of 100 and point out my weak spots; then start a new round that only asks the
+questions I got wrong or could not answer. Begin with the first question.
+```
 
-## 反馈与贡献
+## Feedback and contributions
 
-欢迎提 Issue 反馈 Bug 或建议，也欢迎 PR 修正文案、补充角色教学。提交内容请使用自己原创的文字 / 素材或开源许可素材，不要上传官方美术、音频、Logo 或未获授权的资料。本项目不接收任何捐赠或赞助。
+Issues and pull requests are welcome — report bugs, suggest improvements, fix wording or add missing role tutorials. Please only submit text, artwork and code you created yourself or material under an open-source license; do not upload official artwork, audio, logos or unlicensed material. This project does not accept donations or sponsorships.
 
-该项目部分代码以及翻译是由AI生成的
+Part of this project's code and translations were generated with AI assistance.
