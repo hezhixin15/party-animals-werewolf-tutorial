@@ -1,0 +1,57 @@
+# ============================================================
+# 《猛兽派对》狼人杀教学演示 · 工作区 .gitignore
+# ============================================================
+
+# ---------- 工具 / 本地状态 ----------
+.workbuddy/
+*.miora
+小游戏/.codely-cli/
+小游戏/Corridor3D/.codely-cli/
+**/.vs/
+**/.idea/
+*.user
+*.suo
+*.tmp
+.tmp-*
+
+# ---------- 团结引擎 / Unity 工程（小游戏/Corridor3D） ----------
+小游戏/Corridor3D/[Ll]ibrary/
+小游戏/Corridor3D/[Tt]emp/
+小游戏/Corridor3D/[Oo]bj/
+小游戏/Corridor3D/[Ll]ogs/
+小游戏/Corridor3D/[Uu]ser[Ss]ettings/
+小游戏/Corridor3D/MemoryCaptures/
+小游戏/Corridor3D/Recordings/
+小游戏/Corridor3D/Build/
+小游戏/Corridor3D/Builds/
+小游戏/Corridor3D/*.csproj
+小游戏/Corridor3D/*.sln
+小游戏/Corridor3D/*.unityproj
+小游戏/Corridor3D/*.booproj
+小游戏/Corridor3D/*.pidb
+小游戏/Corridor3D/*.svd
+小游戏/Corridor3D/sysinfo.txt
+小游戏/Corridor3D/.vsconfig
+
+# ---------- 截图目录里的 WorkBuddy 附件边车（只留 png 证据图） ----------
+小游戏/Corridor3D/screenshots/*.miora
+
+# ---------- 单文件 exe 启动器（tools/SingleExeLauncher）的 dotnet 构建产物与内嵌载荷 ----------
+小游戏/Corridor3D/tools/SingleExeLauncher/bin/
+小游戏/Corridor3D/tools/SingleExeLauncher/obj/
+小游戏/Corridor3D/tools/SingleExeLauncher/payload.zip
+小游戏/Corridor3D/Temp/.tmp-single-publish/
+
+# ---------- 安装程序（tools/Installer：SetupApp / UninstallApp）的 dotnet 构建产物与内嵌载荷 ----------
+小游戏/Corridor3D/tools/Installer/SetupApp/bin/
+小游戏/Corridor3D/tools/Installer/SetupApp/obj/
+小游戏/Corridor3D/tools/Installer/SetupApp/payload.zip
+小游戏/Corridor3D/tools/Installer/UninstallApp/bin/
+小游戏/Corridor3D/tools/Installer/UninstallApp/obj/
+小游戏/Corridor3D/Temp/.tmp-installer-publish/
+小游戏/Corridor3D/Temp/.tmp-installer-stage/
+
+# ---------- 杂项 ----------
+.DS_Store
+Thumbs.db
+desktop.ini

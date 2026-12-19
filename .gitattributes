@@ -1,0 +1,19 @@
+# 二进制文件不做换行转换（防止不同机器 autocrlf 设置破坏资源）
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.psd binary
+*.ttc binary
+*.ttf binary
+*.otf binary
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.miora binary
+*.dll binary
+*.exe binary
+*.bin binary
+*.resS binary
+*.assets binary
