@@ -2,7 +2,7 @@
 """把 Build/Windows64 打成 Windows 安装程序（单文件 exe：图形界面安装 + 自带卸载程序 + 卸载登记）。
 
 用法（在任意目录）：python tools/build_installer.py
-产物：Build/猛兽派对_狼人杀教学_安装程序.exe
+产物：Build/PartyAnimals_WerewolfTutorial_Setup.exe
       安装后目录：%LOCALAPPDATA%\\Programs\\猛兽派对狼人杀教学演示（含 Corridor3D.exe、数据、卸载程序.exe、使用说明.txt）
       卸载登记：HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MengshouParty-WolfTutorial
                 （控制面板「程序和功能」与「设置 → 应用」都读取它）
@@ -35,7 +35,7 @@ PUBLISH_UNINST = os.path.join(PUBLISH_ROOT, "uninstall")
 PUBLISH_SETUP = os.path.join(PUBLISH_ROOT, "setup")
 STAGE = os.path.join(PROJECT, "Temp", ".tmp-installer-stage")
 UNINST_EXE = os.path.join(STAGE, "卸载程序.exe")
-OUT_EXE = os.path.join(PROJECT, "Build", "猛兽派对_狼人杀教学_安装程序.exe")
+OUT_EXE = os.path.join(PROJECT, "Build", "PartyAnimals_WerewolfTutorial_Setup.exe")
 APP_VERSION = "1.0.0"
 
 INSTALL_README = """《猛兽派对》狼人杀教学演示（Windows 64 位 · 安装版 v%s）
@@ -102,6 +102,10 @@ def build_payload():
     with zipfile.ZipFile(PAYLOAD_ZIP, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         z.writestr("使用说明.txt", INSTALL_README.encode("utf-8-sig"))
         z.write(UNINST_EXE, "卸载程序.exe")
+        # 字体授权（Noto Sans SC / KR / Thai，SIL OFL 1.1）随安装目录一起分发
+        ofl_path = os.path.join(PROJECT, "Assets", "Fonts", "OFL.txt")
+        if os.path.isfile(ofl_path):
+            z.write(ofl_path, "OFL.txt")
         for dirpath, _, files in os.walk(BUILD_SRC):
             for fn in files:
                 if fn.endswith(".pdb"):

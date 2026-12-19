@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
+using MengshouShared;
 
 namespace MengshouSetup
 {
@@ -42,7 +43,7 @@ namespace MengshouSetup
                     {
                         File.WriteAllText(
                             Path.Combine(Path.GetTempPath(), "MengshouSetup_error.txt"),
-                            error ?? "未知错误", Encoding.UTF8);
+                            error ?? InstallerLoc.T("setup.unknown_error"), Encoding.UTF8);
                     }
                     catch { }
                     return 1;

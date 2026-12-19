@@ -9,8 +9,8 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public class MeetingBell : MonoBehaviour, IInteractable
 {
-    public string Label { get { return redMode ? "紧急会议按钮" : "会议铃"; } }
-    public string KeyHint { get { return redMode ? "按 F 拉响紧急会议按钮" : "按 F 拉响会议铃"; } }
+    public string Label { get { return redMode ? Loc.T("紧急会议按钮") : Loc.T("会议铃"); } }
+    public string KeyHint { get { return redMode ? Loc.T("按 F 拉响紧急会议按钮") : Loc.T("按 F 拉响会议铃"); } }
 
     private static readonly Color BellOrange = new Color(0.94f, 0.63f, 0.29f, 1f);
     private static readonly Color BellBaseRed = new Color(0.78f, 0.11f, 0.09f, 1f);
@@ -20,6 +20,8 @@ public class MeetingBell : MonoBehaviour, IInteractable
     private GameObject highlightRing;
     private MeshRenderer baseRenderer, bodyRenderer, ringRenderer;
     private GameObject signRoot;
+    private TMP_Text signMainText;
+    private TMP_Text signSubText;
     private bool redMode;
 
     private void Awake()
@@ -117,8 +119,12 @@ public class MeetingBell : MonoBehaviour, IInteractable
         main.alignment = TextAlignmentOptions.Center;
         main.enableWordWrapping = false;
         main.overflowMode = TextOverflowModes.Overflow;
-        main.text = "紧急会议按钮";
+        main.text = Loc.T("紧急会议按钮");
+        main.enableAutoSizing = true; // 其他语言译文更长：自动缩小字号保证放得进招牌
+        main.fontSizeMin = 30f;
+        main.fontSizeMax = 86f;
         main.raycastTarget = false;
+        signMainText = main;
 
         // 副文案：靠近按 F 拉响
         var subGo = new GameObject("SignSubText", typeof(RectTransform));
@@ -133,10 +139,21 @@ public class MeetingBell : MonoBehaviour, IInteractable
         sub.alignment = TextAlignmentOptions.Center;
         sub.enableWordWrapping = false;
         sub.overflowMode = TextOverflowModes.Overflow;
-        sub.text = "靠近按 F 拉响";
+        sub.text = Loc.T("靠近按 F 拉响");
+        sub.enableAutoSizing = true;
+        sub.fontSizeMin = 20f;
+        sub.fontSizeMax = 40f;
         sub.raycastTarget = false;
+        signSubText = sub;
 
         signRoot.AddComponent<WorldBillboard>();
+    }
+
+    /// <summary>切换语言后刷新世界空间招牌上的「紧急会议按钮」与副文案。</summary>
+    public void RefreshLanguage()
+    {
+        if (signMainText != null) signMainText.text = Loc.T("紧急会议按钮");
+        if (signSubText != null) signSubText.text = Loc.T("靠近按 F 拉响");
     }
 }
 

@@ -67,7 +67,7 @@ public class PlayerSkills : MonoBehaviour
             {
                 appearance.SetAppearance(CopiedAppearanceId);
                 IsTransformed = true;
-                director.Toast("变身完成！当前外观：" + RoleDatabase.GetAppearanceLabel(CopiedAppearanceId));
+                director.Toast(Loc.F("变身完成！当前外观：{0}", RoleDatabase.GetAppearanceLabel(CopiedAppearanceId)));
                 director.RefreshAppearanceHud();
                 director.NotifySkillEvent("transform");
                 return;
@@ -79,7 +79,7 @@ public class PlayerSkills : MonoBehaviour
                 return;
             }
             CopiedAppearanceId = npc.Appearance != null ? npc.Appearance.AppearanceId : ("App_" + npc.npcIndex);
-            director.Toast("已复制：" + RoleDatabase.GetAppearanceLabel(CopiedAppearanceId) + " 的外观（再按一次 C 变身）");
+            director.Toast(Loc.F("已复制：{0} 的外观（再按一次 C 变身）", RoleDatabase.GetAppearanceLabel(CopiedAppearanceId)));
             director.NotifySkillEvent("copy");
             return;
         }

@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
+using MengshouShared;
 using Microsoft.Win32;
 
 namespace MengshouSetup
@@ -117,35 +119,35 @@ namespace MengshouSetup
             warnings = new List<string>();
             try
             {
-                report(2, "检查安装环境…");
+                report(2, InstallerLoc.T("inst.checking"));
                 if (IsGameRunning())
                 {
-                    error = "游戏正在运行（Corridor3D.exe）。\n请先关闭游戏窗口，再点击「开始安装」。";
+                    error = InstallerLoc.T("setup.err_running");
                     return false;
                 }
 
                 string dir = NormalizeInstallDir(o.Dir);
                 if (dir == null)
                 {
-                    error = "安装文件夹路径无效（不能直接装到磁盘根目录，也不能包含非法字符）。";
+                    error = InstallerLoc.T("inst.invalid_dir");
                     return false;
                 }
 
                 string oldDir = GetRegisteredInstallDir();
 
-                report(4, "准备安装文件夹…");
+                report(4, InstallerLoc.T("inst.preparing_dir"));
                 if (Directory.Exists(dir))
                 {
                     bool empty = true;
                     try { empty = Directory.GetFileSystemEntries(dir).Length == 0; } catch { empty = false; }
                     if (!empty && !IsOurInstallDir(dir))
                     {
-                        error = "目标文件夹不是空文件夹：\n" + dir + "\n\n请选择一个空文件夹或新建文件夹，避免误删你的文件。";
+                        error = InstallerLoc.F("inst.not_empty", dir);
                         return false;
                     }
                     if (!empty && !TryDeleteDirectory(dir))
                     {
-                        error = "无法清理目标文件夹里的旧文件：\n" + dir + "\n\n可能有文件被占用（例如游戏还开着、资源管理器停在该目录），请关闭后重试。";
+                        error = InstallerLoc.F("inst.cleanup_failed", dir);
                         return false;
                     }
                 }
@@ -153,12 +155,12 @@ namespace MengshouSetup
                 string root = Path.GetFullPath(dir).TrimEnd('\\', '/');
                 string rootWithSep = root + Path.DirectorySeparatorChar;
 
-                report(6, "正在释放程序文件…");
+                report(6, InstallerLoc.T("inst.extracting"));
                 using (Stream s = typeof(Installer).Assembly.GetManifestResourceStream("payload.zip"))
                 {
                     if (s == null)
                     {
-                        error = "安装包不完整（缺少 payload.zip），请重新获取安装程序。";
+                        error = InstallerLoc.T("inst.payload_missing");
                         return false;
                     }
                     using (ZipArchive zip = new ZipArchive(s, ZipArchiveMode.Read, false))
@@ -179,7 +181,7 @@ namespace MengshouSetup
                             // 防止 zip 路径穿越（..\..\ 之类）
                             if (!dest.StartsWith(rootWithSep, StringComparison.OrdinalIgnoreCase))
                             {
-                                error = "安装包内容异常（路径越界）：" + e.FullName;
+                                error = InstallerLoc.F("inst.bad_entry", e.FullName);
                                 return false;
                             }
                             string parent = Path.GetDirectoryName(dest);
@@ -190,7 +192,7 @@ namespace MengshouSetup
                             if (pct != lastPct)
                             {
                                 lastPct = pct;
-                                report(Math.Min(80, pct), "正在释放文件… " + e.Name);
+                                report(Math.Min(80, pct), InstallerLoc.F("inst.extracting_file", e.Name));
                             }
                         }
                     }
@@ -200,12 +202,20 @@ namespace MengshouSetup
                 string uninstallerExe = Path.Combine(root, AppInfo.UninstallerExe);
                 if (!File.Exists(gameExe) || !File.Exists(uninstallerExe))
                 {
-                    error = "文件释放不完整（缺少 " + AppInfo.GameExe + " 或 " + AppInfo.UninstallerExe + "）。\n请确认杀毒软件没有拦截，然后重试。";
+                    error = InstallerLoc.T("inst.incomplete");
                     return false;
                 }
 
+                // 使用说明按当前界面语言重写（payload.zip 里的那份是简体中文兜底）
+                try
+                {
+                    string readmePath = Path.Combine(root, "使用说明.txt");
+                    File.WriteAllText(readmePath, InstallerLoc.F("readme.body", AppInfo.Version), new UTF8Encoding(true));
+                }
+                catch { }
+
                 // 快捷方式
-                report(84, "创建快捷方式…");
+                report(84, InstallerLoc.T("inst.shortcut"));
                 string iconLoc = uninstallerExe + ",0"; // 卸载程序 exe 内置了应用图标（见 UninstallApp.csproj 的 ApplicationIcon）
                 if (o.DesktopShortcut)
                 {
@@ -215,7 +225,7 @@ namespace MengshouSetup
                         if (!string.IsNullOrEmpty(desktop))
                             CreateShortcut(Path.Combine(desktop, AppInfo.ShortcutName), gameExe, root, iconLoc);
                     }
-                    catch (Exception ex) { warnings.Add("桌面快捷方式创建失败：" + ex.Message); }
+                    catch (Exception ex) { warnings.Add(InstallerLoc.F("inst.warn_desktop", ex.Message)); }
                 }
                 if (o.StartMenuShortcut)
                 {
@@ -225,11 +235,11 @@ namespace MengshouSetup
                         if (!string.IsNullOrEmpty(programs))
                             CreateShortcut(Path.Combine(programs, AppInfo.ShortcutName), gameExe, root, iconLoc);
                     }
-                    catch (Exception ex) { warnings.Add("开始菜单快捷方式创建失败：" + ex.Message); }
+                    catch (Exception ex) { warnings.Add(InstallerLoc.F("inst.warn_startmenu", ex.Message)); }
                 }
 
                 // 卸载登记项（HKCU）：控制面板「程序和功能」与「设置 → 应用」都读取这里的值
-                report(92, "写入卸载登记…");
+                report(92, InstallerLoc.T("inst.registry"));
                 int estKb = 0;
                 try
                 {
@@ -247,11 +257,11 @@ namespace MengshouSetup
                     {
                         if (k == null)
                         {
-                            error = "无法写入卸载登记项（注册表被限制）。";
+                            error = InstallerLoc.T("inst.reg_denied");
                             return false;
                         }
                         string installLocation = root + "\\";
-                        k.SetValue("DisplayName", AppInfo.DisplayName, RegistryValueKind.String);
+                        k.SetValue("DisplayName", InstallerLoc.T("app.title"), RegistryValueKind.String);
                         k.SetValue("DisplayVersion", AppInfo.Version, RegistryValueKind.String);
                         k.SetValue("Publisher", AppInfo.Publisher, RegistryValueKind.String);
                         k.SetValue("Comments", AppInfo.Comments, RegistryValueKind.String);
@@ -267,14 +277,14 @@ namespace MengshouSetup
                 }
                 catch (Exception ex)
                 {
-                    error = "写入卸载登记项失败：" + ex.Message + "\n\n文件已释放到：\n" + root + "\n请以当前用户重新运行安装程序再试一次。";
+                    error = InstallerLoc.F("inst.reg_failed", ex.Message, root);
                     return false;
                 }
 
                 // 如果之前装在别的目录：安装成功后顺手清理旧目录（仅当它确实是我们以前的安装目录）
                 if (!string.IsNullOrEmpty(oldDir) && !string.Equals(oldDir.TrimEnd('\\', '/'), root, StringComparison.OrdinalIgnoreCase))
                 {
-                    report(96, "清理旧版本文件…");
+                    report(96, InstallerLoc.T("inst.old_cleanup"));
                     try
                     {
                         string oldNorm = oldDir.TrimEnd('\\', '/');
@@ -284,12 +294,12 @@ namespace MengshouSetup
                     catch { }
                 }
 
-                report(100, "安装完成");
+                report(100, InstallerLoc.T("inst.done"));
                 return true;
             }
             catch (Exception ex)
             {
-                error = "安装出错：" + ex.Message;
+                error = InstallerLoc.F("inst.error", ex.Message);
                 return false;
             }
         }
@@ -329,7 +339,7 @@ namespace MengshouSetup
                     sc.TargetPath = targetExe;
                     sc.WorkingDirectory = workDir;
                     sc.IconLocation = iconLocation;
-                    sc.Description = AppInfo.DisplayName;
+                    sc.Description = InstallerLoc.T("app.title");
                     sc.Save();
                 }
                 finally

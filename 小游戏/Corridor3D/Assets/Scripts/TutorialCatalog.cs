@@ -159,8 +159,8 @@ public static class TutorialCatalog
 
     public static TutorialLevelDef Get(TutorialLevel id)
     {
-        if (id == TutorialLevel.Peanut) return Peanut;
-        if (id == TutorialLevel.FaceShifter) return FaceShifter;
+        if (id == TutorialLevel.Peanut) return Loc.LocalizeLevel(Peanut);
+        if (id == TutorialLevel.FaceShifter) return Loc.LocalizeLevel(FaceShifter);
         return TrialCatalog.Get(id);
     }
 }

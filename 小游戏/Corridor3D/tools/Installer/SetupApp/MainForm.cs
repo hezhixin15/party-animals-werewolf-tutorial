@@ -8,34 +8,40 @@ using System.Drawing.Text;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using MengshouShared;
 
 namespace MengshouSetup
 {
     /// <summary>
-    /// 安装程序主窗口：顶部深红横幅 + 安装位置 + 选项 + 底部进度与按钮。
-    /// 不使用设计器（全部代码布局），AutoScaleMode.Dpi 适配 100% / 125% / 150% / 200% 缩放。
+    /// 安装程序主窗口：顶部深红横幅（右侧地球图标 +「语言管理」）+ 安装位置 + 选项 + 底部进度与按钮。
+    /// 10 种界面语言，首次按系统语言自动选择（不支持时英语），右上角地球图标可随时切换并记住选择。
     /// </summary>
     internal sealed class MainForm : Form
     {
-        private static readonly Color Crimson = Color.FromArgb(163, 25, 34);
-        private static readonly Color CrimsonHover = Color.FromArgb(183, 35, 46);
-        private static readonly Color CrimsonDown = Color.FromArgb(138, 19, 27);
-        private static readonly Color BodyBg = Color.FromArgb(250, 249, 247);
-        private static readonly Color Ink = Color.FromArgb(31, 35, 41);
-        private static readonly Color Muted = Color.FromArgb(91, 100, 112);
+        private readonly Font _fontNormal = InstallerTheme.Font(10f);
+        private Font _fontSmall = InstallerTheme.Font(9f);
+        private Font _fontBold = InstallerTheme.Font(10.5f, FontStyle.Bold);
+        private Font _fontOptTitle = InstallerTheme.Font(9.5f, FontStyle.Bold);
+        private Font _fontHowto = InstallerTheme.Font(8.5f);
 
-        private readonly Font _fontNormal = new Font("Microsoft YaHei UI", 10f);
-        private readonly Font _fontSmall = new Font("Microsoft YaHei UI", 9f);
-        private readonly Font _fontBold = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold);
-
+        private BannerPanel _banner;
+        private GlobeButton _langBtn;
+        private Label _langCap;
+        private Label _lblPath;
         private TextBox _txtDir;
+        private BorderPanel _pathBox;
         private Button _btnBrowse;
-        private Button _btnMain;
-        private Button _btnCancel;
+        private Label _lblHint;
+        private Label _lblExisting;
+        private BorderPanel _options;
+        private Label _lblOptTitle;
+        private Label _lblUnTitle;
+        private Label _lblUnBody;
         private CheckBox _chkDesktop;
         private CheckBox _chkStartMenu;
         private CheckBox _chkRun;
-        private Label _lblExisting;
+        private Button _btnMain;
+        private Button _btnCancel;
         private Label _lblStatus;
         private AccentBar _progress;
 
@@ -47,43 +53,60 @@ namespace MengshouSetup
 
         public MainForm(string initialDir, bool noDesktop, bool noStartMenu)
         {
+            InstallerLoc.Init();
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "猛兽派对 · 狼人杀教学演示 安装程序";
             ClientSize = new Size(780, 560);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = BodyBg;
-            ForeColor = Ink;
-            Font = _fontNormal;
+            BackColor = InstallerTheme.BodyBg;
+            ForeColor = InstallerTheme.Ink;
             DoubleBuffered = true;
-            Icon = LoadAppIcon();
+            try { Icon = LoadAppIcon(); } catch { }
 
             // ── 顶部横幅 ────────────────────────────────────────────
-            BannerPanel banner = new BannerPanel
+            _banner = new BannerPanel
             {
                 Location = new Point(0, 0),
                 Size = new Size(780, 158),
                 IconBitmap = LoadAppBitmap()
             };
-            Controls.Add(banner);
+            Controls.Add(_banner);
+
+            _langBtn = new GlobeButton { Location = new Point(780 - 28 - 58, 14), Size = new Size(58, 58) };
+            _langBtn.Click += OnLanguageClick;
+            _banner.Controls.Add(_langBtn);
+
+            _langCap = new Label
+            {
+                Location = new Point(780 - 28 - 190, 78),
+                Size = new Size(190, 26),
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = InstallerTheme.SoftPink,
+                BackColor = Color.Transparent,
+                Cursor = Cursors.Hand
+            };
+            _langCap.Click += OnLanguageClick;
+            _banner.Controls.Add(_langCap);
+            _langBtn.BringToFront();
+            _langCap.BringToFront();
 
             // ── 安装位置（以下 body 区域的 y 坐标都相对窗体，需加上横幅高度 BodyTop） ──
-        const int BodyTop = 158;
-            Label lblPath = new Label
+            const int BodyTop = 158;
+            _lblPath = new Label
             {
-                Text = "安装位置",
                 Location = new Point(40, BodyTop + 18),
                 AutoSize = true,
                 Font = _fontBold,
-                ForeColor = Ink,
-                BackColor = BodyBg
+                ForeColor = InstallerTheme.Ink,
+                BackColor = InstallerTheme.BodyBg
             };
-            Controls.Add(lblPath);
+            Controls.Add(_lblPath);
 
-            BorderPanel pathBox = new BorderPanel
+            _pathBox = new BorderPanel
             {
                 Location = new Point(40, BodyTop + 44),
                 Size = new Size(596, 36),
@@ -97,22 +120,21 @@ namespace MengshouSetup
                 Size = new Size(574, 22),
                 Font = _fontNormal,
                 BackColor = Color.White,
-                ForeColor = Ink,
+                ForeColor = InstallerTheme.Ink,
                 Text = string.IsNullOrWhiteSpace(initialDir) ? AppInfo.DefaultInstallDir : initialDir
             };
             _txtDir.TextChanged += delegate { UpdateExistingHint(); };
-            pathBox.Controls.Add(_txtDir);
-            Controls.Add(pathBox);
+            _pathBox.Controls.Add(_txtDir);
+            Controls.Add(_pathBox);
 
             _btnBrowse = new Button
             {
-                Text = "浏览…",
                 Location = new Point(646, BodyTop + 44),
                 Size = new Size(94, 36),
                 Font = _fontNormal,
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Color.FromArgb(242, 239, 234),
-                ForeColor = Ink,
+                ForeColor = InstallerTheme.Ink,
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false
             };
@@ -123,85 +145,86 @@ namespace MengshouSetup
             _btnBrowse.Click += OnBrowseClick;
             Controls.Add(_btnBrowse);
 
-            Label lblHint = new Label
+            _lblHint = new Label
             {
-                Text = "程序、数据、使用说明和「卸载程序.exe」都会放进这个文件夹。",
                 Location = new Point(40, BodyTop + 88),
-                AutoSize = true,
+                Size = new Size(700, 20),
+                AutoSize = false,
+                AutoEllipsis = true,
                 Font = _fontSmall,
-                ForeColor = Muted,
-                BackColor = BodyBg
+                ForeColor = InstallerTheme.Muted,
+                BackColor = InstallerTheme.BodyBg
             };
-            Controls.Add(lblHint);
+            Controls.Add(_lblHint);
 
             _lblExisting = new Label
             {
                 Location = new Point(40, BodyTop + 108),
-                AutoSize = true,
+                Size = new Size(700, 22),
+                AutoSize = false,
+                AutoEllipsis = true,
                 Font = _fontSmall,
                 ForeColor = Color.FromArgb(161, 92, 7),
-                BackColor = BodyBg,
+                BackColor = InstallerTheme.BodyBg,
                 Visible = false
             };
             Controls.Add(_lblExisting);
 
             // ── 安装选项 ────────────────────────────────────────────
-            BorderPanel options = new BorderPanel
+            _options = new BorderPanel
             {
                 Location = new Point(40, BodyTop + 136),
-                Size = new Size(700, 172),
+                Size = new Size(700, 176),
                 BackColor = Color.FromArgb(244, 241, 236),
                 BorderColor = Color.FromArgb(230, 225, 217)
             };
-            Controls.Add(options);
+            Controls.Add(_options);
 
-            Label lblOpt = new Label
+            _lblOptTitle = new Label
             {
-                Text = "安装选项",
                 Location = new Point(18, 14),
                 AutoSize = true,
-                Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
-                ForeColor = Crimson,
+                Font = _fontOptTitle,
+                ForeColor = InstallerTheme.Crimson,
                 BackColor = Color.FromArgb(244, 241, 236)
             };
-            options.Controls.Add(lblOpt);
+            _options.Controls.Add(_lblOptTitle);
 
-            _chkDesktop = NewCheckBox("创建桌面快捷方式", 18, 44, !noDesktop);
-            _chkStartMenu = NewCheckBox("创建开始菜单快捷方式", 18, 76, !noStartMenu);
-            _chkRun = NewCheckBox("安装完成后立即运行游戏", 18, 108, false);
-            options.Controls.Add(_chkDesktop);
-            options.Controls.Add(_chkStartMenu);
-            options.Controls.Add(_chkRun);
+            _chkDesktop = NewCheckBox(18, 46, !noDesktop);
+            _chkStartMenu = NewCheckBox(18, 78, !noStartMenu);
+            _chkRun = NewCheckBox(18, 110, false);
+            _options.Controls.Add(_chkDesktop);
+            _options.Controls.Add(_chkStartMenu);
+            _options.Controls.Add(_chkRun);
 
             Panel divider = new Panel
             {
-                Location = new Point(344, 18),
-                Size = new Size(1, 136),
+                Location = new Point(330, 18),
+                Size = new Size(1, 140),
                 BackColor = Color.FromArgb(224, 218, 208)
             };
-            options.Controls.Add(divider);
+            _options.Controls.Add(divider);
 
-            Label lblUnTitle = new Label
+            _lblUnTitle = new Label
             {
-                Text = "安装后如何卸载",
-                Location = new Point(364, 14),
+                Location = new Point(350, 14),
                 AutoSize = true,
-                Font = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold),
-                ForeColor = Crimson,
+                Font = _fontOptTitle,
+                ForeColor = InstallerTheme.Crimson,
                 BackColor = Color.FromArgb(244, 241, 236)
             };
-            options.Controls.Add(lblUnTitle);
+            _options.Controls.Add(_lblUnTitle);
 
-            Label lblUnBody = new Label
+            _lblUnBody = new Label
             {
-                Text = "· 设置 → 应用 → 找到本游戏 → 卸载\r\n· 控制面板 → 程序和功能 → 卸载\r\n· 运行安装目录里的「卸载程序.exe」\r\n\r\n卸载会删除程序文件夹、快捷方式和卸载登记项。",
-                Location = new Point(364, 46),
-                Size = new Size(318, 112),
-                Font = new Font("Microsoft YaHei UI", 8.5f),
+                Location = new Point(350, 44),
+                Size = new Size(334, 122),
+                AutoSize = false,
+                Font = _fontHowto,
                 ForeColor = Color.FromArgb(75, 85, 99),
                 BackColor = Color.FromArgb(244, 241, 236)
             };
-            options.Controls.Add(lblUnBody);
+            _options.Controls.Add(_lblUnBody);
 
             // ── 底部操作栏 ──────────────────────────────────────────
             Panel bottom = new Panel
@@ -229,25 +252,23 @@ namespace MengshouSetup
 
             _lblStatus = new Label
             {
-                Text = "准备就绪 · 点击「开始安装」",
                 Location = new Point(40, 36),
-                Size = new Size(452, 24),
+                Size = new Size(444, 24),
                 AutoEllipsis = true,
                 Font = _fontSmall,
-                ForeColor = Muted,
+                ForeColor = InstallerTheme.Muted,
                 BackColor = Color.Transparent
             };
             bottom.Controls.Add(_lblStatus);
 
             _btnCancel = new Button
             {
-                Text = "取消",
-                Location = new Point(510, 21),
-                Size = new Size(84, 40),
+                Location = new Point(496, 21),
+                Size = new Size(100, 40),
                 Font = _fontNormal,
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Color.FromArgb(250, 249, 247),
-                ForeColor = Ink,
+                ForeColor = InstallerTheme.Ink,
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false
             };
@@ -260,19 +281,18 @@ namespace MengshouSetup
 
             _btnMain = new Button
             {
-                Text = "开始安装",
                 Location = new Point(606, 21),
                 Size = new Size(138, 40),
                 Font = _fontBold,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Crimson,
+                BackColor = InstallerTheme.Crimson,
                 ForeColor = Color.White,
                 Cursor = Cursors.Hand,
                 UseVisualStyleBackColor = false
             };
             _btnMain.FlatAppearance.BorderSize = 0;
-            _btnMain.FlatAppearance.MouseOverBackColor = CrimsonHover;
-            _btnMain.FlatAppearance.MouseDownBackColor = CrimsonDown;
+            _btnMain.FlatAppearance.MouseOverBackColor = InstallerTheme.CrimsonHover;
+            _btnMain.FlatAppearance.MouseDownBackColor = InstallerTheme.CrimsonDown;
             _btnMain.Click += OnMainClick;
             bottom.Controls.Add(_btnMain);
 
@@ -280,30 +300,98 @@ namespace MengshouSetup
             ResumeLayout(false);
             PerformLayout();
 
-            UpdateExistingHint();
+            ApplyLanguage();
         }
 
-        protected override void OnShown(EventArgs e)
-        {
-            base.OnShown(e);
-            // 默认不选中路径文字（避免一打开就是蓝底全选 + 中文输入法候选条挡在界面上）
-            _txtDir.Select(_txtDir.Text.Length, 0);
-            ActiveControl = _btnMain;
-        }
-
-        private CheckBox NewCheckBox(string text, int x, int y, bool isChecked)
+        private CheckBox NewCheckBox(int x, int y, bool isChecked)
         {
             return new CheckBox
             {
-                Text = text,
                 Location = new Point(x, y),
-                AutoSize = true,
+                Size = new Size(300, 24),
+                AutoSize = false,
+                AutoEllipsis = true,
                 Checked = isChecked,
                 Font = _fontNormal,
-                ForeColor = Ink,
+                ForeColor = InstallerTheme.Ink,
                 BackColor = Color.FromArgb(244, 241, 236),
                 Cursor = Cursors.Hand
             };
+        }
+
+        private void OnLanguageClick(object sender, EventArgs e)
+        {
+            if (_installing) return;
+            using (LanguagePickerForm picker = new LanguagePickerForm())
+            {
+                if (picker.ShowDialog(this) == DialogResult.OK && picker.Selected != InstallerLoc.Current)
+                {
+                    InstallerLoc.SetLanguage(picker.Selected, true);
+                    ApplyLanguage();
+                }
+            }
+        }
+
+        /// <summary>按当前语言刷新所有界面文字与字体（支持韩语 / 泰语字体切换）。</summary>
+        private void ApplyLanguage()
+        {
+            _fontSmall = InstallerTheme.Font(9f);
+            _fontBold = InstallerTheme.Font(10.5f, FontStyle.Bold);
+            _fontOptTitle = InstallerTheme.Font(9.5f, FontStyle.Bold);
+            _fontHowto = InstallerTheme.Font(8.5f);
+
+            Text = InstallerLoc.T("app.title") + " · " + InstallerLoc.T("common.installer");
+            _banner.Title = InstallerLoc.T("app.title");
+            _banner.Subtitle = InstallerLoc.T("app.subtitle");
+            _banner.Note = InstallerLoc.T("app.banner_note");
+            _banner.Invalidate();
+            _langCap.Text = InstallerLoc.T("common.lang_title");
+            _langCap.Font = InstallerTheme.Font(9f);
+
+            _lblPath.Text = InstallerLoc.T("setup.path_label");
+            _lblPath.Font = _fontBold;
+            _txtDir.Font = InstallerTheme.Font(10f);
+            _btnBrowse.Text = InstallerLoc.T("setup.browse");
+            _btnBrowse.Font = InstallerTheme.Font(10f);
+            _lblHint.Text = InstallerLoc.T("setup.path_hint");
+            _lblHint.Font = _fontSmall;
+            _lblExisting.Font = _fontSmall;
+
+            _lblOptTitle.Text = InstallerLoc.T("setup.options_title");
+            _lblOptTitle.Font = _fontOptTitle;
+            _chkDesktop.Text = InstallerLoc.T("setup.chk_desktop");
+            _chkStartMenu.Text = InstallerLoc.T("setup.chk_startmenu");
+            _chkRun.Text = InstallerLoc.T("setup.chk_run");
+            Font cf = InstallerTheme.Font(10f);
+            _chkDesktop.Font = cf;
+            _chkStartMenu.Font = cf;
+            _chkRun.Font = cf;
+
+            _lblUnTitle.Text = InstallerLoc.T("setup.howto_title");
+            _lblUnTitle.Font = _fontOptTitle;
+            _lblUnBody.Text = InstallerLoc.T("setup.howto_body");
+            _lblUnBody.Font = _fontHowto;
+
+            _btnCancel.Text = InstallerLoc.T("setup.btn_cancel");
+            _btnCancel.Font = InstallerTheme.Font(10f);
+            _btnMain.Font = _fontBold;
+            _lblStatus.Font = _fontSmall;
+
+            if (!_installing)
+            {
+                _btnMain.Text = _installed ? InstallerLoc.T("setup.btn_done") : InstallerLoc.T("setup.btn_install");
+                if (_installed)
+                {
+                    _lblStatus.ForeColor = Color.FromArgb(22, 101, 52);
+                    _lblStatus.Text = InstallerLoc.F("setup.success", _installedDir ?? "");
+                }
+                else
+                {
+                    _lblStatus.ForeColor = InstallerTheme.Muted;
+                    _lblStatus.Text = InstallerLoc.T("setup.ready");
+                }
+            }
+            UpdateExistingHint();
         }
 
         private static Icon LoadAppIcon()
@@ -353,12 +441,12 @@ namespace MengshouSetup
 
             if (here)
             {
-                _lblExisting.Text = "检测到该位置已有安装，将覆盖更新（快捷方式与卸载登记会同步刷新）。";
+                _lblExisting.Text = InstallerLoc.T("setup.existing_same");
                 _lblExisting.Visible = true;
             }
             else if (elsewhere)
             {
-                _lblExisting.Text = "检测到本机已安装过；换目录安装成功后会自动清理旧目录并更新卸载登记。";
+                _lblExisting.Text = InstallerLoc.T("setup.existing_other");
                 _lblExisting.Visible = true;
             }
             else
@@ -372,7 +460,7 @@ namespace MengshouSetup
             if (_installing) return;
             using (FolderBrowserDialog dlg = new FolderBrowserDialog())
             {
-                dlg.Description = "选择安装文件夹";
+                dlg.Description = InstallerLoc.T("setup.path_label");
                 dlg.UseDescriptionForTitle = true;
                 dlg.ShowNewFolderButton = true;
                 string cur = _txtDir.Text.Trim();
@@ -407,9 +495,8 @@ namespace MengshouSetup
             string dir = Installer.NormalizeInstallDir(_txtDir.Text);
             if (dir == null)
             {
-                MessageBox.Show(this,
-                    "请填写有效的安装文件夹路径（不能直接装到磁盘根目录，也不能包含非法字符）。",
-                    AppInfo.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, InstallerLoc.T("setup.err_path_invalid"), InstallerLoc.T("app.title"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (Directory.Exists(dir))
@@ -418,17 +505,15 @@ namespace MengshouSetup
                 try { empty = Directory.GetFileSystemEntries(dir).Length == 0; } catch { empty = false; }
                 if (!empty && !Installer.IsOurInstallDir(dir))
                 {
-                    MessageBox.Show(this,
-                        "目标文件夹不是空文件夹：\n" + dir + "\n\n请选择空文件夹或新建文件夹，避免误删你的文件。",
-                        AppInfo.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, InstallerLoc.F("setup.err_not_empty", dir), InstallerLoc.T("app.title"),
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
             }
             if (Installer.IsGameRunning())
             {
-                MessageBox.Show(this,
-                    "游戏正在运行（Corridor3D.exe）。\n请先关闭游戏窗口，再点击「开始安装」。",
-                    AppInfo.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, InstallerLoc.T("setup.err_running"), InstallerLoc.T("app.title"),
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -441,8 +526,8 @@ namespace MengshouSetup
                 StartMenuShortcut = _chkStartMenu.Checked
             };
 
-            _lblStatus.ForeColor = Muted;
-            _lblStatus.Text = "正在准备安装…";
+            _lblStatus.ForeColor = InstallerTheme.Muted;
+            _lblStatus.Text = InstallerLoc.T("setup.preparing");
             _progress.Value = 0;
             SetInstallingUi(true);
 
@@ -462,19 +547,21 @@ namespace MengshouSetup
                 UseWaitCursor = false;
                 _progress.Value = 100;
                 _lblStatus.ForeColor = Color.FromArgb(22, 101, 52);
-                _lblStatus.Text = "安装完成！已安装到：" + dir;
-                _btnMain.Text = "完成";
+                _lblStatus.Text = InstallerLoc.F("setup.success", dir);
+                _btnMain.Text = InstallerLoc.T("setup.btn_done");
                 _btnMain.Enabled = true;
-                _btnMain.BackColor = Crimson;
-                _btnMain.FlatAppearance.MouseOverBackColor = CrimsonHover;
-                _btnMain.FlatAppearance.MouseDownBackColor = CrimsonDown;
+                _btnMain.BackColor = InstallerTheme.Crimson;
+                _btnMain.FlatAppearance.MouseOverBackColor = InstallerTheme.CrimsonHover;
+                _btnMain.FlatAppearance.MouseDownBackColor = InstallerTheme.CrimsonDown;
                 _btnMain.Cursor = Cursors.Hand;
                 _btnCancel.Visible = false;
+                _langBtn.Enabled = true;
+                _langCap.ForeColor = InstallerTheme.SoftPink;
                 if (outcome.Warnings != null && outcome.Warnings.Count > 0)
                 {
                     MessageBox.Show(this,
-                        "安装已完成，但有以下提示：\n\n· " + string.Join("\n· ", outcome.Warnings.ToArray()),
-                        AppInfo.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        InstallerLoc.T("setup.warn_title") + "\n\n· " + string.Join("\n· ", outcome.Warnings.ToArray()),
+                        InstallerLoc.T("app.title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
             else
@@ -482,10 +569,10 @@ namespace MengshouSetup
                 SetInstallingUi(false);
                 _progress.Value = 0;
                 _lblStatus.ForeColor = Color.FromArgb(178, 34, 34);
-                _lblStatus.Text = "安装失败，请查看提示后重试。";
+                _lblStatus.Text = InstallerLoc.T("setup.failed_status");
                 MessageBox.Show(this,
-                    "安装失败：\n\n" + (outcome.Error ?? "未知错误"),
-                    AppInfo.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    InstallerLoc.F("setup.fail_title", outcome.Error ?? InstallerLoc.T("setup.unknown_error")),
+                    InstallerLoc.T("app.title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -514,10 +601,12 @@ namespace MengshouSetup
             _chkRun.Enabled = !installing;
             _btnCancel.Enabled = !installing;
             _btnMain.Enabled = !installing;
+            _langBtn.Enabled = !installing;
+            _langCap.ForeColor = installing ? Color.FromArgb(160, 232, 200, 200) : InstallerTheme.SoftPink;
             UseWaitCursor = installing;
             if (installing)
             {
-                _btnMain.Text = "正在安装…";
+                _btnMain.Text = InstallerLoc.T("setup.btn_installing");
                 _btnMain.BackColor = Color.FromArgb(170, 160, 155);
                 _btnMain.FlatAppearance.MouseOverBackColor = Color.FromArgb(170, 160, 155);
                 _btnMain.FlatAppearance.MouseDownBackColor = Color.FromArgb(170, 160, 155);
@@ -525,10 +614,10 @@ namespace MengshouSetup
             }
             else
             {
-                _btnMain.Text = "开始安装";
-                _btnMain.BackColor = Crimson;
-                _btnMain.FlatAppearance.MouseOverBackColor = CrimsonHover;
-                _btnMain.FlatAppearance.MouseDownBackColor = CrimsonDown;
+                _btnMain.Text = InstallerLoc.T("setup.btn_install");
+                _btnMain.BackColor = InstallerTheme.Crimson;
+                _btnMain.FlatAppearance.MouseOverBackColor = InstallerTheme.CrimsonHover;
+                _btnMain.FlatAppearance.MouseDownBackColor = InstallerTheme.CrimsonDown;
                 _btnMain.Cursor = Cursors.Hand;
             }
         }
@@ -542,7 +631,7 @@ namespace MengshouSetup
                 Close();
                 return;
             }
-            if (MessageBox.Show(this, "确定要取消安装吗？", AppInfo.DisplayName,
+            if (MessageBox.Show(this, InstallerLoc.T("setup.confirm_cancel"), InstallerLoc.T("app.title"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 _closeConfirmed = true;
@@ -559,7 +648,7 @@ namespace MengshouSetup
             }
             if (!_installed && !_closeConfirmed)
             {
-                DialogResult r = MessageBox.Show(this, "确定要退出安装程序吗？", AppInfo.DisplayName,
+                DialogResult r = MessageBox.Show(this, InstallerLoc.T("setup.confirm_exit"), InstallerLoc.T("app.title"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (r != DialogResult.Yes)
                 {
@@ -569,6 +658,13 @@ namespace MengshouSetup
                 _closeConfirmed = true;
             }
             base.OnFormClosing(e);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            _txtDir.Select(_txtDir.Text.Length, 0);
+            ActiveControl = _btnMain;
         }
 
         private void LaunchGame()
@@ -586,8 +682,8 @@ namespace MengshouSetup
             catch (Exception ex)
             {
                 MessageBox.Show(this,
-                    "启动游戏失败：" + ex.Message + "\n\n可手动运行：\n" + Path.Combine(_installedDir, AppInfo.GameExe),
-                    AppInfo.DisplayName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    InstallerLoc.F("setup.launch_failed", ex.Message, Path.Combine(_installedDir, AppInfo.GameExe)),
+                    InstallerLoc.T("app.title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -598,18 +694,51 @@ namespace MengshouSetup
             public List<string> Warnings;
         }
 
-        /// <summary>顶部深红渐变横幅（自绘：标题、副标题、图标、淡金爪印底纹）。</summary>
+        /// <summary>顶部深红渐变横幅（自绘：标题、副标题、小字、图标、淡金爪印底纹）。</summary>
         private sealed class BannerPanel : Panel
         {
             public Bitmap IconBitmap;
-            private readonly Font _titleFont = new Font("Microsoft YaHei UI", 21f, FontStyle.Bold);
-            private readonly Font _subFont = new Font("Microsoft YaHei UI", 10.5f, FontStyle.Regular);
-            private readonly Font _miniFont = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular);
+            public string Title = "";
+            public string Subtitle = "";
+            public string Note = "";
 
             public BannerPanel()
             {
                 SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint
                     | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            }
+
+            private void DrawFitted(Graphics g, string text, float x, float y, float maxWidth, float basePx, FontStyle style, Brush brush)
+            {
+                if (string.IsNullOrEmpty(text)) return;
+                using (StringFormat sf = new StringFormat(StringFormatFlags.NoWrap))
+                {
+                    sf.Trimming = StringTrimming.EllipsisCharacter;
+                    for (float px = basePx; px >= 8f; px -= 0.75f)
+                    {
+                        using (Font f = InstallerTheme.Font(px * 0.75f, style))
+                        {
+                            SizeF sz = g.MeasureString(text, f, 10000, sf);
+                            if (sz.Width <= maxWidth || px <= 8f)
+                            {
+                                g.DrawString(text, f, brush, new RectangleF(x, y, maxWidth, sz.Height + 4f), sf);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            protected override void OnPaintBackground(PaintEventArgs e)
+            {
+                // 先画渐变背景：透明子控件（地球按钮 / 语言说明）通过父背景绘制才能透出渐变
+                Rectangle r = ClientRectangle;
+                using (LinearGradientBrush lg = new LinearGradientBrush(
+                    new Rectangle(-1, -1, r.Width + 2, r.Height + 2),
+                    Color.FromArgb(152, 23, 33), Color.FromArgb(56, 10, 16), LinearGradientMode.Horizontal))
+                {
+                    e.Graphics.FillRectangle(lg, r);
+                }
             }
 
             protected override void OnPaint(PaintEventArgs e)
@@ -632,7 +761,6 @@ namespace MengshouSetup
 
                 if (IconBitmap != null)
                 {
-                    // 右侧半透明大爪印底纹
                     ColorMatrix cm = new ColorMatrix();
                     cm.Matrix33 = 0.10f;
                     using (ImageAttributes ia = new ImageAttributes())
@@ -654,12 +782,13 @@ namespace MengshouSetup
                     g.FillRectangle(goldLine, 0, r.Height - 3, r.Width, 3);
 
                 float tx = 134 * s;
+                float maxW = r.Width - tx - (int)(200 * s);
                 using (SolidBrush white = new SolidBrush(Color.White))
-                    g.DrawString("猛兽派对 · 狼人杀教学演示", _titleFont, white, tx, 28 * s);
-                using (SolidBrush gold = new SolidBrush(Color.FromArgb(245, 214, 152)))
-                    g.DrawString("安装程序  ·  3D 走廊互动教学  ·  24 个角色全部开放", _subFont, gold, tx, 77 * s);
-                using (SolidBrush soft = new SolidBrush(Color.FromArgb(232, 200, 200)))
-                    g.DrawString("安装到当前用户目录，无需管理员权限  ·  自带卸载程序，可在「设置 → 应用」或控制面板卸载", _miniFont, soft, tx, 105 * s);
+                    DrawFitted(g, Title, tx, 28 * s, maxW, 30 * s, FontStyle.Bold, white);
+                using (SolidBrush gold = new SolidBrush(InstallerTheme.Gold))
+                    DrawFitted(g, Subtitle, tx, 78 * s, maxW, 15 * s, FontStyle.Regular, gold);
+                using (SolidBrush soft = new SolidBrush(InstallerTheme.SoftPink))
+                    DrawFitted(g, Note, tx, 106 * s, maxW, 12.5f * s, FontStyle.Regular, soft);
             }
         }
 

@@ -23,6 +23,23 @@ public static class WolfBuild
         if (!r.StartsWith("result=Succeeded")) EditorApplication.Exit(1);
     }
 
+    /// <summary>
+    /// 命令行一步完成：重烘多语言字体（主字体 + 韩语/泰语回退）→ 重新打包 Windows 版。
+    /// 日志写 Temp/wolf_font_log.txt 与 Temp/wolf_build_log.txt；任一步失败退出码 1。
+    /// </summary>
+    public static void RebuildFontAndBuildWindowsFromCommandLine()
+    {
+        string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        string fr = WolfSceneSetup.RebuildFont();
+        File.WriteAllText(Path.Combine(projectRoot, "Temp/wolf_font_log.txt"), fr + "\n");
+        if (fr.Contains("FAILED") || fr.Contains("NOT_FOUND") || fr.Contains("SHADER_NOT_FOUND"))
+        {
+            EditorApplication.Exit(1);
+            return;
+        }
+        BuildWindowsFromCommandLine();
+    }
+
     /// <summary>构建 Windows 64 位独立程序（Mono 脚本后端；当前引擎未安装 IL2CPP 的 Windows 变体）。</summary>
     public static string BuildWindows()
     {

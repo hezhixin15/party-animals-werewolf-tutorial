@@ -769,8 +769,8 @@ public static class TrialCatalog
 
     public static TutorialLevelDef Get(TutorialLevel id)
     {
-        foreach (var d in All) if (d.id == id) return d;
-        return GoodCommonDef;
+        foreach (var d in All) if (d.id == id) return Loc.LocalizeLevel(d);
+        return Loc.LocalizeLevel(GoodCommonDef);
     }
 
     /// <summary>角色名 → 试炼关（未开放返回 Select）。</summary>

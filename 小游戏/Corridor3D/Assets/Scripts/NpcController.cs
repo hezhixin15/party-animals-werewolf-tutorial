@@ -37,15 +37,16 @@ public class NpcController : MonoBehaviour, IInteractable
     /// <summary>为 true 时待机不再转头看玩家（逃走的 4 号要始终面朝逃跑方向）。</summary>
     public bool suppressLookAt;
 
-    public string DisplayName { get { return npcIndex + " 号"; } }
-    public string Label { get { return DisplayName + "（" + roleName + "）"; } }
-    public string KeyHint { get { return "按 F 与 " + DisplayName + " 对话"; } }
+    public string DisplayName { get { return Loc.F("{0} 号", npcIndex); } }
+    public string Label { get { return Loc.F("{0}（{1}）", DisplayName, Loc.T(roleName)); } }
+    public string KeyHint { get { return Loc.F("按 F 与 {0} 对话", DisplayName); } }
 
     private int currentIndex;
     private int direction = 1;
     private GameObject highlightRing;
     private Transform playerT;
     private GameObject nameTagRoot;
+    private TMP_Text nameTagText;
 
     private void Awake()
     {
@@ -114,9 +115,13 @@ public class NpcController : MonoBehaviour, IInteractable
         txt.color = new Color(1f, 0.95f, 0.84f, 1f);
         txt.alignment = TextAlignmentOptions.Center;
         txt.enableWordWrapping = false;
-        txt.overflowMode = TextOverflowModes.Overflow;
-        txt.text = npcIndex + " 号";
+        txt.enableAutoSizing = true;
+        txt.fontSizeMax = 64f;
+        txt.fontSizeMin = 28f;
+        txt.overflowMode = TextOverflowModes.Ellipsis;
+        txt.text = Loc.F("{0} 号", npcIndex);
         txt.raycastTarget = false;
+        nameTagText = txt;
 
         nameTagRoot.AddComponent<WorldBillboard>();
     }
@@ -285,5 +290,11 @@ public class NpcController : MonoBehaviour, IInteractable
     public void OnInteract()
     {
         if (TutorialDirector.Instance != null) TutorialDirector.Instance.OnNpcInteract(this);
+    }
+
+    /// <summary>切换语言后刷新头顶「N 号」标签。</summary>
+    public void RefreshLanguage()
+    {
+        if (nameTagText != null) nameTagText.text = Loc.F("{0} 号", npcIndex);
     }
 }

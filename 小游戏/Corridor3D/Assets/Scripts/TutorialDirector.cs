@@ -42,6 +42,8 @@ public class TutorialDirector : MonoBehaviour
 
     private int stepIndex;
     private bool hintsVisible = true;
+    private TMPro.TMP_Text pipeManholeLabel;
+    private string controlsSource = "";
     private int modalOpenedFrame = -1;
 
     // 变脸关会议快照
@@ -205,7 +207,7 @@ public class TutorialDirector : MonoBehaviour
         // ESC：打开暂停菜单（重新开始此关卡 / 选择其他角色）；在暂停菜单里再按一次 ESC 继续游戏
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (CurrentPhase == Phase.Playing || CurrentPhase == Phase.IntroCard) { OpenPauseMenu(); return; }
+            if (CurrentPhase == Phase.Playing || CurrentPhase == Phase.IntroCard || CurrentPhase == Phase.LevelSelect) { OpenPauseMenu(); return; }
             if (CurrentPhase == Phase.Paused) { ClosePauseMenu(); return; }
         }
 
@@ -279,38 +281,116 @@ public class TutorialDirector : MonoBehaviour
 
     public void OpenPauseMenu()
     {
-        if (CurrentPhase != Phase.Playing && CurrentPhase != Phase.IntroCard) return;
+        if (CurrentPhase != Phase.Playing && CurrentPhase != Phase.IntroCard && CurrentPhase != Phase.LevelSelect) return;
         pauseReturnPhase = CurrentPhase;
+        if (CurrentPhase == Phase.LevelSelect) selectFromPause = false; // 选角界面直接 ESC 打开时不需要「返回游戏」
+        ShowPauseMenu();
+    }
+
+    /// <summary>显示暂停菜单（右上角地球图标 +「语言管理」，点击弹出语言选项）。</summary>
+    private void ShowPauseMenu()
+    {
         CurrentPhase = Phase.Paused;
         modalOpenedFrame = Time.frameCount;
         SetModal(true);
 
         string info = "";
-        if (def != null)
+        if (def != null && pauseReturnPhase != Phase.LevelSelect)
         {
             var roleData = RoleDatabase.GetRole(def.title);
-            info = "<color=#F0A04B>当前角色：" + def.title + " · " + ShortFaction(roleData.faction) + "</color>";
+            info = "<color=#F0A04B>" + Loc.F("当前角色：{0} · {1}", def.title, Loc.T(ShortFaction(roleData.faction))) + "</color>";
         }
         if (pauseReturnPhase == Phase.Playing && def != null)
         {
             int i = Mathf.Clamp(stepIndex, 0, def.stepTasks.Length - 1);
-            info += "\n当前进度：" + def.stepTitles[i] + "\n" + def.stepTasks[i];
+            info += Loc.F("\n当前进度：{0}\n{1}", def.stepTitles[i], def.stepTasks[i]);
         }
         ui.ShowModal(new ModalOptions
         {
-            title = "游戏暂停",
-            body = info + "\n\n<color=#A8B8D0>选择要进行的操作，或再按一次 ESC 继续游戏。</color>",
+            title = Loc.T("游戏暂停"),
+            body = info + Loc.T("\n\n<color=#A8B8D0>选择要进行的操作，或再按一次 ESC 继续游戏。</color>"),
             width = 1160f,
             height = 660f,
             bodyFontSize = 28f,
             buttonsPerRow = 3,
             buttons = new[]
             {
-                new ModalButton { label = "继续游戏", accent = true, onClick = ClosePauseMenu },
-                new ModalButton { label = "重新开始此关卡", onClick = RestartLevel },
-                new ModalButton { label = "选择其他角色", onClick = () => ShowCharacterSelect(true) }
-            }
+                new ModalButton { label = Loc.T("继续游戏"), accent = true, onClick = ClosePauseMenu },
+                new ModalButton { label = Loc.T("重新开始此关卡"), onClick = RestartLevel },
+                new ModalButton { label = Loc.T("选择其他角色"), onClick = () => ShowCharacterSelect(true) }
+            },
+            showLanguageButton = true,
+            onLanguageClick = OpenLanguageMenu
         });
+    }
+
+    /// <summary>语言选项面板：10 种语言（原生名称），点击立即切换并记住选择，返回暂停菜单。</summary>
+    private void OpenLanguageMenu()
+    {
+        if (CurrentPhase != Phase.Paused) return;
+        modalOpenedFrame = Time.frameCount;
+        var btns = new List<ModalButton>();
+        foreach (var lang in Loc.MenuOrder)
+        {
+            GameLanguage l = lang;
+            bool sel = Loc.Current == l;
+            btns.Add(new ModalButton
+            {
+                label = (sel ? "√ " : "") + Loc.NativeName(l),
+                accent = sel,
+                onClick = () => ChooseLanguage(l)
+            });
+        }
+        btns.Add(new ModalButton { label = Loc.T("返回"), muted = true, onClick = ShowPauseMenu });
+        ui.ShowModal(new ModalOptions
+        {
+            title = Loc.T("语言管理"),
+            body = Loc.T("点击选择界面语言（立即生效，并会记住你的选择）"),
+            width = 1180f,
+            height = 760f,
+            bodyFontSize = 26f,
+            buttonsPerRow = 2,
+            buttons = btns.ToArray()
+        });
+    }
+
+    private void ChooseLanguage(GameLanguage lang)
+    {
+        if (Loc.Current != lang)
+        {
+            Loc.SetLanguage(lang);
+            RefreshLanguage();
+        }
+        ShowPauseMenu();
+    }
+
+    /// <summary>切换语言后刷新当前界面上所有可见文本（HUD、角色卡、任务、会议铃招牌、NPC 号码、暂停菜单 / 选角界面）。</summary>
+    public void RefreshLanguage()
+    {
+        if (ui != null) ui.RefreshLanguage();
+        if (bell != null) bell.RefreshLanguage();
+        for (int i = 1; i <= 6; i++) if (npcs[i] != null) npcs[i].RefreshLanguage();
+        if (pipeManholeLabel != null) pipeManholeLabel.text = Loc.T("井盖");
+        ApplyRoleCard();
+        UpdateTaskHud();
+        ApplyControlsText();
+        RefreshAppearanceHud();
+        if (CurrentPhase == Phase.Paused)
+        {
+            ShowPauseMenu();
+        }
+        else if (CurrentPhase == Phase.LevelSelect)
+        {
+            modalOpenedFrame = Time.frameCount;
+            SetModal(true);
+            ui.SetRoleCard("", "", "", Color.white);
+            ui.SetInteractHint("");
+            BuildRoleSelectModal(null);
+        }
+        else if (CurrentPhase == Phase.Playing)
+        {
+            UpdateInteractHint();
+        }
     }
 
     public void ClosePauseMenu()
@@ -328,6 +408,16 @@ public class TutorialDirector : MonoBehaviour
 
     private void RestoreAfterPause()
     {
+        if (pauseReturnPhase == Phase.LevelSelect)
+        {
+            CurrentPhase = Phase.LevelSelect;
+            modalOpenedFrame = Time.frameCount;
+            SetModal(true);
+            ui.SetRoleCard("", "", "", Color.white);
+            ui.SetInteractHint("");
+            BuildRoleSelectModal(null);
+            return;
+        }
         if (pauseReturnPhase == Phase.IntroCard && def != null)
         {
             CurrentPhase = Phase.IntroCard;
@@ -401,7 +491,7 @@ public class TutorialDirector : MonoBehaviour
             string skill = (d != null && !string.IsNullOrEmpty(d.cardSkillLine)) ? d.cardSkillLine : role.skillType;
             cards.Add(new RoleCardInfo
             {
-                name = roleName,
+                name = Loc.T(roleName),
                 faction = ShortFaction(role.faction),
                 skillType = skill,
                 badge = unlocked ? "可训练" : "敬请期待",
@@ -410,8 +500,8 @@ public class TutorialDirector : MonoBehaviour
             });
         }
         string subtitle = string.IsNullOrEmpty(lockedRoleName)
-            ? "你想选择什么进行训练？"
-            : "「" + lockedRoleName + "」的训练关卡还在制作中——先从已开放的角色里选一个吧！";
+            ? Loc.T("你想选择什么进行训练？")
+            : Loc.F("「{0}」的训练关卡还在制作中——先从已开放的角色里选一个吧！", Loc.T(lockedRoleName));
         ModalButton[] footer = selectFromPause
             ? new[] { new ModalButton { label = "返回游戏", accent = false, onClick = ResumeFromPause } }
             : null;
@@ -525,11 +615,7 @@ public class TutorialDirector : MonoBehaviour
         ui.SetTaskHintsVisible(true);
         ApplyRoleCard();
         // 左下角操作条按关卡显示：试炼关的技能键各不相同，统一提示「技能键见角色卡 / 任务提示」
-        ui.SetControlsText(trialDef != null
-            ? "WASD 移动 · 鼠标滑动 转动视角 · Shift 冲刺 · Space 跳 · 技能键见角色卡 / 任务提示 · F 互动 · ESC 暂停 · R 重开 · H 隐藏提示"
-            : level == TutorialLevel.Peanut
-                ? "WASD 移动 · 鼠标滑动 转动视角 · Shift 冲刺 · Space 跳 · V 调查 · F 互动 · ESC 暂停 · R 重开 · H 隐藏提示"
-                : "WASD 移动 · 鼠标滑动 转动视角 · Shift 冲刺 · Space 跳 · C 复制/变身 · F 互动 · ESC 暂停 · R 重开 · H 隐藏提示");
+        ApplyControlsText();
         ui.SetInteractHint("");
         RefreshAppearanceHud();
 
@@ -567,6 +653,17 @@ public class TutorialDirector : MonoBehaviour
         if (trialDef != null) OnTrialStart();
     }
 
+    private void ApplyControlsText()
+    {
+        if (ui == null) return;
+        controlsSource = trialDef != null
+            ? "WASD 移动 · 鼠标滑动 转动视角 · Shift 冲刺 · Space 跳 · 技能键见角色卡 / 任务提示 · F 互动 · ESC 暂停 · R 重开 · H 隐藏提示"
+            : level == TutorialLevel.Peanut
+                ? "WASD 移动 · 鼠标滑动 转动视角 · Shift 冲刺 · Space 跳 · V 调查 · F 互动 · ESC 暂停 · R 重开 · H 隐藏提示"
+                : "WASD 移动 · 鼠标滑动 转动视角 · Shift 冲刺 · Space 跳 · C 复制/变身 · F 互动 · ESC 暂停 · R 重开 · H 隐藏提示";
+        ui.SetControlsText(controlsSource);
+    }
+
     private void UpdateTaskHud()
     {
         if (def == null) return;
@@ -586,7 +683,7 @@ public class TutorialDirector : MonoBehaviour
         if (ui == null) return;
         if (trialDef != null)
         {
-            ui.SetAppearance("操作提示：" + trialDef.cardSkillLine);
+            ui.SetAppearance(Loc.F("操作提示：{0}", trialDef.cardSkillLine));
             return;
         }
         if (level == TutorialLevel.Peanut)
@@ -600,9 +697,9 @@ public class TutorialDirector : MonoBehaviour
             return;
         }
         if (skills.IsTransformed && skills.HasCopy)
-            ui.SetAppearance("当前外观：" + RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId) + "（已变身）");
+            ui.SetAppearance(Loc.F("当前外观：{0}（已变身）", RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId)));
         else if (skills.HasCopy)
-            ui.SetAppearance("已复制：" + RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId) + "（再按一次 C 变身）");
+            ui.SetAppearance(Loc.F("已复制：{0}（再按一次 C 变身）", RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId)));
         else
             ui.SetAppearance("当前外观：自己");
     }
@@ -619,7 +716,7 @@ public class TutorialDirector : MonoBehaviour
         {
             if (stepIndex == 0 && skills.CopiedAppearanceId == "App_3") AdvanceStep();
             else if (stepIndex == 0)
-                Toast("复制到了 " + RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId) + " 的外观；不过本关要模仿的是 3 号，再按 C 恢复后可重新复制", 3.2f);
+                Toast(Loc.F("复制到了 {0} 的外观；不过本关要模仿的是 3 号，再按 C 恢复后可重新复制", RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId)), 3.2f);
         }
         else if (evt == "transform")
         {
@@ -728,15 +825,15 @@ public class TutorialDirector : MonoBehaviour
             string hint;
             if (level == TutorialLevel.Peanut)
             {
-                hint = "按 V 调查 " + npc.DisplayName + " · 按 F 对话";
+                hint = Loc.F("按 V 调查 {0} · 按 F 对话", npc.DisplayName);
             }
             else if (skills != null && !skills.IsTransformed && skills.HasCopy)
             {
-                hint = "按 C 变身成 " + RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId) + " · 按 F 对话";
+                hint = Loc.F("按 C 变身成 {0} · 按 F 对话", RoleDatabase.GetAppearanceLabel(skills.CopiedAppearanceId));
             }
             else if (skills != null && !skills.IsTransformed && stepIndex <= 1)
             {
-                hint = "按 C 复制 " + npc.DisplayName + " 的外观 · 按 F 对话";
+                hint = Loc.F("按 C 复制 {0} 的外观 · 按 F 对话", npc.DisplayName);
             }
             else
             {
@@ -829,9 +926,9 @@ public class TutorialDirector : MonoBehaviour
     {
         if (npc == null) return;
         if (!suspectFound)
-            Toast(npc.DisplayName + "：「找我有什么事吗？先按 V 调查我试试。」");
+            Toast(Loc.F("{0}：「找我有什么事吗？先按 V 调查我试试。」", npc.DisplayName));
         else
-            Toast(npc.DisplayName + "：「你凭什么怀疑我？！有本事开会投我！」", 3.0f);
+            Toast(Loc.F("{0}：「你凭什么怀疑我？！有本事开会投我！」", npc.DisplayName), 3.0f);
     }
 
     // ------------------------------------------------------------ 调查 & 行骗对话
@@ -842,7 +939,7 @@ public class TutorialDirector : MonoBehaviour
         bool already = investigated[npc.npcIndex];
         investigated[npc.npcIndex] = true;
 
-        string line = "调查结果：" + npc.DisplayName + (npc.IsSuspicious ? "【有嫌疑】" : "【没嫌疑】") + (already ? "（已调查过）" : "");
+        string line = Loc.F("调查结果：{0}{1}{2}", npc.DisplayName, npc.IsSuspicious ? Loc.T("【有嫌疑】") : Loc.T("【没嫌疑】"), already ? Loc.T("（已调查过）") : "");
         ui.ShowBottom(line, 3.8f);
 
         if (npc.IsSuspicious)
@@ -852,11 +949,11 @@ public class TutorialDirector : MonoBehaviour
                 suspectFound = true;
                 if (stepIndex == 0) AdvanceStep();
             }
-            Toast(npc.DisplayName + " 有嫌疑！去拉响他身后的红色「紧急会议按钮」（按 F）", 3.6f);
+            Toast(Loc.F("{0} 有嫌疑！去拉响他身后的红色「紧急会议按钮」（按 F）", npc.DisplayName), 3.6f);
         }
         else
         {
-            Toast(npc.DisplayName + " 没嫌疑，再调查其他人看看", 2.6f);
+            Toast(Loc.F("{0} 没嫌疑，再调查其他人看看", npc.DisplayName), 2.6f);
         }
     }
 
@@ -933,7 +1030,7 @@ public class TutorialDirector : MonoBehaviour
         for (int i = 1; i <= 6; i++)
         {
             string target = i + " 号";
-            list.Add(new ModalButton { label = "投 " + target, onClick = () => ChooseVote(target) });
+            list.Add(new ModalButton { label = Loc.F("投 {0}", Loc.Player(target)), onClick = () => ChooseVote(target) });
         }
         list.Add(new ModalButton { label = "弃票", onClick = () => ChooseVote("弃票") });
         return list.ToArray();
@@ -945,15 +1042,15 @@ public class TutorialDirector : MonoBehaviour
         meetingExposed = npc2 != null && npc2.WitnessedTwoThrees;
         bool framed = meetingFramed, exposed = meetingExposed;
 
-        string follow = framed ? "既然 5 号说 2 号有问题，3 号也这么说，那我也投 2 号。" : "我还没看出谁是杀手，先听听大家怎么说。";
-        string s1 = "1 号：" + follow;
-        string s2 = "2 号：" + (exposed ? "我亲眼看到两个 3 号！其中有一个肯定是变脸杀手假扮的！" : "我一直站在拐角，什么都不知道。");
-        string s3 = "3 号：" + (exposed ? "它变成了我的样子！我才是真正的 3 号！" : "我一直在巡逻，没看到什么异常。");
-        string s4 = "4 号：" + follow;
-        string s5 = "5 号：" + (framed ? "我信 3 号！3 号刚才告诉我，2 号在拐角鬼鬼祟祟——2 号有问题！" : "3 号？我还没跟它说过话……");
-        string s6 = "6 号：" + follow;
+        string follow = framed ? Loc.T("既然 5 号说 2 号有问题，3 号也这么说，那我也投 2 号。") : Loc.T("我还没看出谁是杀手，先听听大家怎么说。");
+        string s1 = Loc.F("{0}：{1}", Loc.Player("1 号"), follow);
+        string s2 = Loc.F("{0}：{1}", Loc.Player("2 号"), exposed ? Loc.T("我亲眼看到两个 3 号！其中有一个肯定是变脸杀手假扮的！") : Loc.T("我一直站在拐角，什么都不知道。"));
+        string s3 = Loc.F("{0}：{1}", Loc.Player("3 号"), exposed ? Loc.T("它变成了我的样子！我才是真正的 3 号！") : Loc.T("我一直在巡逻，没看到什么异常。"));
+        string s4 = Loc.F("{0}：{1}", Loc.Player("4 号"), follow);
+        string s5 = Loc.F("{0}：{1}", Loc.Player("5 号"), framed ? Loc.T("我信 3 号！3 号刚才告诉我，2 号在拐角鬼鬼祟祟——2 号有问题！") : Loc.T("3 号？我还没跟它说过话……"));
+        string s6 = Loc.F("{0}：{1}", Loc.Player("6 号"), follow);
 
-        string body = s1 + "\n" + s2 + "\n" + s3 + "\n" + s4 + "\n" + s5 + "\n" + s6 + "\n\n<color=#A8B8D0>请投出你觉得最可疑的人（点击下方按钮）：</color>";
+        string body = s1 + "\n" + s2 + "\n" + s3 + "\n" + s4 + "\n" + s5 + "\n" + s6 + Loc.T("\n\n<color=#A8B8D0>请投出你觉得最可疑的人（点击下方按钮）：</color>");
         ui.ShowModal(new ModalOptions
         {
             title = "会议 · 谁最可疑？",
@@ -971,10 +1068,9 @@ public class TutorialDirector : MonoBehaviour
     private void BuildPeanutMeeting()
     {
         // 花生侠教学关：场上只有 1 个演示 NPC（3 号，有嫌疑），会议只做「你说出调查结果 + 投票」。
-        string suspect = npc3 != null ? npc3.DisplayName : "3 号";
-        string body = "你（花生侠）：「我调查过了——" + suspect + "有嫌疑，我投 " + suspect + "！」\n" +
-                      suspect + "：「胡说！我什么都没做！凭什么查我？」\n\n" +
-                      "<color=#A8B8D0>点击下方按钮投票。教学简化：本关只有你这一票。</color>";
+        string suspect = npc3 != null ? npc3.DisplayName : Loc.Player("3 号");
+        string body = Loc.F("你（花生侠）：「我调查过了——{0}有嫌疑，我投 {1}！」\n{2}：「胡说！我什么都没做！凭什么查我？」\n\n", suspect, suspect, suspect) +
+                      Loc.T("<color=#A8B8D0>点击下方按钮投票。教学简化：本关只有你这一票。</color>");
         ui.ShowModal(new ModalOptions
         {
             title = "会议 · 谁最可疑？（花生侠）",
@@ -987,7 +1083,7 @@ public class TutorialDirector : MonoBehaviour
             buttonsPerRow = 2,
             buttons = new[]
             {
-                new ModalButton { label = "投 " + suspect, accent = true, onClick = () => ChooseVote(suspect) },
+                new ModalButton { label = Loc.F("投 {0}", suspect), accent = true, onClick = () => ChooseVote(suspect) },
                 new ModalButton { label = "弃票", onClick = () => ChooseVote("弃票") }
             }
         });
@@ -1000,15 +1096,15 @@ public class TutorialDirector : MonoBehaviour
         // 花生侠教学关：只有 1 个演示 NPC，投票规则极简——投他就过关，弃票就失败。
         if (level == TutorialLevel.Peanut)
         {
-            string suspect = npc3 != null ? npc3.DisplayName : "3 号";
+            string suspect = npc3 != null ? npc3.DisplayName : Loc.Player("3 号");
             bool votedSuspect = playerVote == suspect;
             meetingWin = votedSuspect;
             lastVerdict = votedSuspect
-                ? suspect + "被投出！好人阵营获胜。"
-                : "你没有投 " + suspect + "——无人被投出，好人阵营失败。";
+                ? Loc.F("{0}被投出！好人阵营获胜。", suspect)
+                : Loc.F("你没有投 {0}——无人被投出，好人阵营失败。", suspect);
             var sbp = new StringBuilder();
-            sbp.Append("你的投票：").Append(playerVote == "弃票" ? "弃票" : ("投给 " + playerVote)).Append("\n");
-            sbp.Append(suspect).Append(" → 弃票\n\n");
+            sbp.Append(Loc.T("你的投票：")).Append(playerVote == "弃票" ? Loc.T("弃票") : Loc.F("投给 {0}", Loc.Player(playerVote))).Append("\n");
+            sbp.Append(suspect).Append(" → ").Append(Loc.T("弃票")).Append("\n\n");
             sbp.Append(votedSuspect ? "<color=#7FDDA0>" + lastVerdict + "</color>" : "<color=#F27A75>" + lastVerdict + "</color>");
             ShowVoteResultModal(sbp.ToString(), votedSuspect);
             return;
@@ -1064,31 +1160,31 @@ public class TutorialDirector : MonoBehaviour
         string verdict;
         if (max == 0 || topCount > 1)
         {
-            verdict = "平票 / 无人得票：本轮无人被投出，任务失败。";
+            verdict = Loc.T("平票 / 无人得票：本轮无人被投出，任务失败。");
         }
         else if (top == "你")
         {
-            verdict = level == TutorialLevel.FaceShifter ? "你被投出了！变脸杀手出局，任务失败。" : "你被投出了！好人阵营错失机会，任务失败。";
+            verdict = level == TutorialLevel.FaceShifter ? Loc.T("你被投出了！变脸杀手出局，任务失败。") : Loc.T("你被投出了！好人阵营错失机会，任务失败。");
         }
         else if (level == TutorialLevel.FaceShifter)
         {
             win = true;
-            verdict = top == "2 号" ? "2 号被投出！你成功把锅甩给了 2 号。" : top + " 被投出，你暂时安全。";
+            verdict = top == "2 号" ? Loc.T("2 号被投出！你成功把锅甩给了 2 号。") : Loc.F("{0} 被投出，你暂时安全。", Loc.Player(top));
         }
         else
         {
-            if (top == "2 号") { win = true; verdict = "2 号被投出！好人阵营获胜。"; }
-            else verdict = top + " 被投出……凶手 2 号还留在场上，好人阵营失败。";
+            if (top == "2 号") { win = true; verdict = Loc.T("2 号被投出！好人阵营获胜。"); }
+            else verdict = Loc.F("{0} 被投出……凶手 2 号还留在场上，好人阵营失败。", Loc.Player(top));
         }
 
         meetingWin = win;
         lastVerdict = verdict;
 
         var sb = new StringBuilder();
-        sb.Append("你的投票：").Append(playerVote == "弃票" ? "弃票" : ("投给 " + playerVote)).Append("\n");
-        for (int i = 1; i <= 6; i++) sb.Append(i).Append(" 号 → ").Append(npcVotes[i]).Append("\n");
-        sb.Append("\n<color=#F0A04B>得票情况：");
-        foreach (var t in targets) if (counts[t] > 0) sb.Append(t).Append(" ").Append(counts[t]).Append(" 票    ");
+        sb.Append(Loc.T("你的投票：")).Append(playerVote == "弃票" ? Loc.T("弃票") : Loc.F("投给 {0}", Loc.Player(playerVote))).Append("\n");
+        for (int i = 1; i <= 6; i++) sb.Append(Loc.Player(i + " 号")).Append(" → ").Append(Loc.Player(npcVotes[i])).Append("\n");
+        sb.Append("\n<color=#F0A04B>").Append(Loc.T("得票情况："));
+        foreach (var t in targets) if (counts[t] > 0) sb.Append(Loc.Player(t)).Append(" ").Append(Loc.F("{0} 票", counts[t])).Append("    ");
         sb.Append("</color>\n\n");
         sb.Append(win ? "<color=#7FDDA0>" + verdict + "</color>" : "<color=#F27A75>" + verdict + "</color>");
 
@@ -1124,7 +1220,7 @@ public class TutorialDirector : MonoBehaviour
             ui.ShowModal(new ModalOptions
             {
                 title = "唱票结果 · 失败",
-                body = body + "\n\n<color=#A8B8D0><size=25>提示：" + hint + "</size></color>",
+                body = body + Loc.F("\n\n<color=#A8B8D0><size=25>提示：{0}</size></color>", Loc.T(hint)),
                 width = 1240f,
                 height = 900f,
                 bodyFontSize = 27f,
@@ -1148,7 +1244,7 @@ public class TutorialDirector : MonoBehaviour
             ? def.successTitle
             : (level == TutorialLevel.FaceShifter ? "过关！成功甩锅" : "过关！好人阵营获胜");
         string body = "<color=#7FDDA0>" + lastVerdict + "</color>\n\n" + def.reviewText +
-                      "\n\n接下来是 3 道小测题，答错会给出解释；不想做也可以点「跳过题目」直接完成教学。";
+                      Loc.T("\n\n接下来是 3 道小测题，答错会给出解释；不想做也可以点「跳过题目」直接完成教学。");
         ui.ShowModal(new ModalOptions
         {
             title = title,
@@ -1204,7 +1300,7 @@ public class TutorialDirector : MonoBehaviour
         var q = def.quiz[quizIndex];
         ui.ShowModal(new ModalOptions
         {
-            title = "小测 " + (quizIndex + 1) + " / " + def.quiz.Length,
+            title = Loc.F("小测 {0} / {1}", quizIndex + 1, def.quiz.Length),
             body = q.question,
             width = 1380f,
             height = 880f,
@@ -1226,12 +1322,12 @@ public class TutorialDirector : MonoBehaviour
         bool right = chosen == q.correct;
         if (right) quizCorrect++;
         string feedback = right
-            ? "<color=#7FDDA0>√ 答对了！</color>\n" + q.explanation
-            : "<color=#F27A75>× 答错了。</color>正确答案是 " + Letter(q.correct) + "：" + q.options[q.correct] + "\n" + q.explanation;
+            ? Loc.F("<color=#7FDDA0>√ 答对了！</color>\n{0}", q.explanation)
+            : Loc.F("<color=#F27A75>× 答错了。</color>正确答案是 {0}：{1}\n{2}", Letter(q.correct), q.options[q.correct], q.explanation);
         bool last = quizIndex >= def.quiz.Length - 1;
         ui.ShowModal(new ModalOptions
         {
-            title = "小测 " + (quizIndex + 1) + " / " + def.quiz.Length + (right ? " · 正确" : " · 错误"),
+            title = Loc.F(right ? "小测 {0} / {1} · 正确" : "小测 {0} / {1} · 错误", quizIndex + 1, def.quiz.Length),
             body = q.question + "\n\n" + feedback,
             width = 1380f,
             height = 840f,
@@ -1269,10 +1365,12 @@ public class TutorialDirector : MonoBehaviour
         string other = level == TutorialLevel.FaceShifter ? "第二关「花生侠」"
             : level == TutorialLevel.Peanut ? "第一关「变脸杀手」" : "其他角色";
         string scoreText = quizSkipped >= def.quiz.Length
-            ? "你跳过了全部 " + def.quiz.Length + " 道小测题。"
-            : "你答对了 " + quizCorrect + " / " + def.quiz.Length + " 道题" + (quizSkipped > 0 ? "，跳过 " + quizSkipped + " 题" : "") + "。";
+            ? Loc.F("你跳过了全部 {0} 道小测题。", def.quiz.Length)
+            : (quizSkipped > 0
+                ? Loc.F("你答对了 {0} / {1} 道题，跳过 {2} 题。", quizCorrect, def.quiz.Length, quizSkipped)
+                : Loc.F("你答对了 {0} / {1} 道题。", quizCorrect, def.quiz.Length));
         string body = scoreText + "\n\n" + def.reviewText +
-                      "\n\n你已走完「" + def.title + "」的教学链路。按 R 重玩本关，或返回选关体验" + other + "。";
+                      Loc.F("\n\n你已走完「{0}」的教学链路。按 R 重玩本关，或返回选关体验{1}。", def.title, Loc.T(other));
         ui.ShowModal(new ModalOptions
         {
             title = "教学完成！",
@@ -1362,14 +1460,14 @@ public class TutorialDirector : MonoBehaviour
         }
         else
         {
-            TrialStatus("操作提示：" + trialDef.cardSkillLine);
+            TrialStatus(Loc.F("操作提示：{0}", trialDef.cardSkillLine));
         }
     }
 
     private void TrialWin(string verdictText)
     {
         if (trialDone) return;
-        trialDone = true; trialTimerOn = false; meetingWin = true; lastVerdict = verdictText;
+        trialDone = true; trialTimerOn = false; meetingWin = true; lastVerdict = Loc.T(verdictText);
         if (ui != null) ui.SetNotice("");
         ShowResultCard();
     }
@@ -1377,6 +1475,8 @@ public class TutorialDirector : MonoBehaviour
     private void TrialFail(string title, string body)
     {
         if (trialDone) return;
+        title = Loc.T(title);
+        body = Loc.T(body);
         trialDone = true; trialTimerOn = false; meetingWin = false; lastVerdict = title;
         if (ui != null) ui.SetNotice("");
         CurrentPhase = Phase.ResultCard;
@@ -1399,7 +1499,7 @@ public class TutorialDirector : MonoBehaviour
 
     private void OpenTrialVote(string title, string body, string[] options, string correctLabel, string winText, string loseText)
     {
-        trialVoteCorrect = correctLabel; trialWinText = winText; trialLoseText = loseText;
+        trialVoteCorrect = correctLabel; trialWinText = Loc.T(winText); trialLoseText = Loc.T(loseText);
         var btns = new List<ModalButton>();
         foreach (var o in options)
         {
@@ -1430,7 +1530,7 @@ public class TutorialDirector : MonoBehaviour
         meetingWin = win;
         lastVerdict = win ? trialWinText : trialLoseText;
         var sb = new StringBuilder();
-        sb.Append("你的投票：").Append(label).Append("\n\n");
+        sb.Append(Loc.F("你的投票：{0}\n\n", Loc.T(label)));
         sb.Append(win ? "<color=#7FDDA0>" + lastVerdict + "</color>" : "<color=#F27A75>" + lastVerdict + "</color>");
         ShowVoteResultModal(sb.ToString(), win);
     }
@@ -1482,12 +1582,12 @@ public class TutorialDirector : MonoBehaviour
             if (bombPhase != 2) { Toast("等炸弹倒计时出现后，再靠近 2 号按鼠标左键抓人传递", 2.6f); return; }
             var npc = ActiveNpcNear(2.8f);
             if (npc == null) { Toast("靠近一名玩家（2 米内）再按鼠标左键把炸弹传给他", 2.6f); return; }
-            if (npc.npcIndex == bombHolder) { Toast("炸弹就在 " + npc.DisplayName + " 身上——传给别的玩家！", 2.6f); return; }
+            if (npc.npcIndex == bombHolder) { Toast(Loc.F("炸弹就在 {0} 身上——传给别的玩家！", npc.DisplayName), 2.6f); return; }
             bombHolder = npc.npcIndex;
             AttachBomb(npc);
             TrialSetStep(2);
-            Toast("炸弹已传给 " + npc.DisplayName + "！等倒计时结束。", 3.0f);
-            TrialStatus("炸弹倒计时：" + Mathf.Max(0f, bombTimer).ToString("F1") + " 秒（已传给 " + npc.DisplayName + "）");
+            Toast(Loc.F("炸弹已传给 {0}！等倒计时结束。", npc.DisplayName), 3.0f);
+            TrialStatus(Loc.F("炸弹倒计时：{0} 秒（已传给 {1}）", Mathf.Max(0f, bombTimer).ToString("F1"), npc.DisplayName));
         }
     }
 
@@ -1560,7 +1660,7 @@ public class TutorialDirector : MonoBehaviour
                 }
                 else
                 {
-                    TrialFail("误刀好人！自己死亡", "你一刀砍向了好人 " + npc.DisplayName + "——\n规则：误刀好人时，保安侠自己也会死亡。\n\n<color=#A8B8D0>提示：本关要刀的是 3 号。按 R 重来。</color>");
+                    TrialFail("误刀好人！自己死亡", Loc.F("你一刀砍向了好人 {0}——\n规则：误刀好人时，保安侠自己也会死亡。\n\n<color=#A8B8D0>提示：本关要刀的是 3 号。按 R 重来。</color>", npc.DisplayName));
                 }
                 break;
             case TutorialLevel.GoodSingleKnife:
@@ -1572,8 +1672,8 @@ public class TutorialDirector : MonoBehaviour
                 trialTimerOn = false;
                 meetingWin = true;
                 lastVerdict = npc.npcIndex == 3
-                    ? "出刀命中！3 号是杀手（坏人），你没有死亡；整局只有这一刀——技能已经用尽。"
-                    : "你出刀击杀了 " + npc.DisplayName + "（单刀侠误刀好人不会像保安侠那样死亡）；整局只有这一刀——技能已经用尽。";
+                    ? Loc.T("出刀命中！3 号是杀手（坏人），你没有死亡；整局只有这一刀——技能已经用尽。")
+                    : Loc.F("你出刀击杀了 {0}（单刀侠误刀好人不会像保安侠那样死亡）；整局只有这一刀——技能已经用尽。", npc.DisplayName);
                 if (ui != null) ui.SetNotice("");
                 StartQuiz();
                 break;
@@ -1589,7 +1689,7 @@ public class TutorialDirector : MonoBehaviour
                 if (npc.npcIndex != 4)
                 {
                     trialTimerOn = false;
-                    TrialFail("复仇刀挥空了 · 砍错了人", "复仇刀只有一次机会——你砍了 " + npc.DisplayName + "，真凶 4 号趁机逃走了。\n\n<color=#A8B8D0>提示：刚才 3 号是被站在它身后的 4 号刀倒的，追上 4 号再按 V 出刀。按 R 重来。</color>");
+                    TrialFail("复仇刀挥空了 · 砍错了人", Loc.F("复仇刀只有一次机会——你砍了 {0}，真凶 4 号趁机逃走了。\n\n<color=#A8B8D0>提示：刚才 3 号是被站在它身后的 4 号刀倒的，追上 4 号再按 V 出刀。按 R 重来。</color>", npc.DisplayName));
                     return;
                 }
                 trialTimerOn = false;
@@ -1607,7 +1707,7 @@ public class TutorialDirector : MonoBehaviour
                 npc.KillVisual();
                 trialTimerOn = false; trialInvisible = false;
                 SetPlayerVisible(true);
-                TrialWin("你隐身击杀了 " + npc.DisplayName + "，随后现出真身。");
+                TrialWin(Loc.F("你隐身击杀了 {0}，随后现出真身。", npc.DisplayName));
                 break;
             case TutorialLevel.KillerProfessional:
                 if (stepIndex != 0) { Toast("2 号已经倒下了——去拉红色「紧急会议按钮」模拟好人踩到尸体"); return; }
@@ -1620,7 +1720,7 @@ public class TutorialDirector : MonoBehaviour
             case TutorialLevel.KillerBerserker:
                 if (npc == null) { Toast("靠近一名玩家（2 米内）再按 V 出刀"); return; }
                 npc.KillVisual();
-                TrialWin("你在倒计时结束前击杀了 " + npc.DisplayName + "，倒计时重置（狂战杀手出刀更快）。");
+                TrialWin(Loc.F("你在倒计时结束前击杀了 {0}，倒计时重置（狂战杀手出刀更快）。", npc.DisplayName));
                 break;
             case TutorialLevel.NeutralReaper:
                 if (stepIndex != 0) { Toast("猎杀时刻中：按 C 翻滚、Shift 奔跑，存活到倒计时结束即可"); return; }
@@ -1647,12 +1747,12 @@ public class TutorialDirector : MonoBehaviour
                 if (npc == null) { Toast("靠近一名玩家（2 米内）再按 V 感染"); return; }
                 {
                     int bit = 1 << npc.npcIndex;
-                    if ((infectedMask & bit) != 0) { Toast(npc.DisplayName + " 已经被感染了"); return; }
+                    if ((infectedMask & bit) != 0) { Toast(Loc.F("{0} 已经被感染了", npc.DisplayName)); return; }
                     infectedMask |= bit;
                     AttachInfectionSmoke(npc);
                     int count = 0;
                     for (int i = 1; i <= 3; i++) if ((infectedMask & (1 << i)) != 0) count++;
-                    Toast("已感染 " + npc.DisplayName + "（绿色烟雾只有你能看到）  已感染 " + count + " / 3", 3.0f);
+                    Toast(Loc.F("已感染 {0}（绿色烟雾只有你能看到）  已感染 {1} / 3", npc.DisplayName, count), 3.0f);
                     if (count >= 3)
                     {
                         TrialWin("3 名玩家全部被感染！只要会议不开启、不被消毒，哈卡就能获胜（教学简化：以感染全部演示玩家为胜）。");
@@ -1687,7 +1787,7 @@ public class TutorialDirector : MonoBehaviour
     private void TrialInteractNpc(NpcController npc)
     {
         if (npc == null || trialDone) return;
-        if (npc.IsDead) { Toast(npc.DisplayName + " 已经倒下了"); return; }
+        if (npc.IsDead) { Toast(Loc.F("{0} 已经倒下了", npc.DisplayName)); return; }
         switch (level)
         {
             case TutorialLevel.GoodCommon:
@@ -1706,9 +1806,9 @@ public class TutorialDirector : MonoBehaviour
                             Toast("两条线索都打听到了！去拉响红色「紧急会议按钮」开会吧。", 3.2f);
                         }
                     }
-                    else Toast(npc.DisplayName + "：「我知道的都告诉你啦，快去开会吧。」");
+                    else Toast(Loc.F("{0}：「我知道的都告诉你啦，快去开会吧。」", npc.DisplayName));
                 }
-                else Toast(npc.DisplayName + "：「我什么都不知道，你去问问 1 号和 3 号吧。」");
+                else Toast(Loc.F("{0}：「我什么都不知道，你去问问 1 号和 3 号吧。」", npc.DisplayName));
                 break;
             case TutorialLevel.GoodGuard:
             case TutorialLevel.GoodSingleKnife:
@@ -1717,7 +1817,7 @@ public class TutorialDirector : MonoBehaviour
                     TrialSetStep(1);
                     Toast("2 号：「我刚才看到 3 号在拐角偷偷摸摸的，肯定有问题！」", 3.6f);
                 }
-                else Toast(npc.DisplayName + "：「……（先按任务提示行动）」");
+                else Toast(Loc.F("{0}：「……（先按任务提示行动）」", npc.DisplayName));
                 break;
             case TutorialLevel.GoodWolfGrandma:
                 if (npc.npcIndex == 2 && stepIndex == 0)
@@ -1725,11 +1825,11 @@ public class TutorialDirector : MonoBehaviour
                     TrialSetStep(1);
                     Toast("2 号（杀手）：「自己人，等会儿开会我们就把 5 号票出去，别露馅。」", 4.0f);
                 }
-                else Toast(npc.DisplayName + "：「……（先按任务提示行动）」");
+                else Toast(Loc.F("{0}：「……（先按任务提示行动）」", npc.DisplayName));
                 break;
             case TutorialLevel.GoodScreamer:
                 if (npc.npcIndex == 2 && stepIndex == 0) StartStreamerAmbush(); // 2 号扑上来把你击杀（演出）→ 尖叫被动强制拉会（自动）
-                else Toast(npc.DisplayName + "：「……（先按任务提示行动）」");
+                else Toast(Loc.F("{0}：「……（先按任务提示行动）」", npc.DisplayName));
                 break;
             case TutorialLevel.NeutralFool:
                 if (npc.npcIndex == 1 && stepIndex == 0)
@@ -1737,10 +1837,10 @@ public class TutorialDirector : MonoBehaviour
                     TrialSetStep(1);
                     Toast("你：「昨晚的事我都看到了，嘿嘿……」\n1 号：「你这话什么意思？！」（你已经成功引起怀疑）", 4.0f);
                 }
-                else Toast(npc.DisplayName + "：「……（先按任务提示行动）」");
+                else Toast(Loc.F("{0}：「……（先按任务提示行动）」", npc.DisplayName));
                 break;
             default:
-                Toast(npc.DisplayName + "：「……（按上方任务提示操作）」");
+                Toast(Loc.F("{0}：「……（按上方任务提示操作）」", npc.DisplayName));
                 break;
         }
     }
@@ -1870,9 +1970,9 @@ public class TutorialDirector : MonoBehaviour
     {
         if (trialDone) return;
         meetingWin = true;
-        lastVerdict = "1–6 号全票把你（阿呆）投出——阿呆被成功票出，阿呆获胜！";
+        lastVerdict = Loc.T("1–6 号全票把你（阿呆）投出——阿呆被成功票出，阿呆获胜！");
         var sb = new StringBuilder();
-        sb.Append("你的投票：阿呆（你）\n1 号 → 你\n2 号 → 你\n3 号 → 你\n4 号 → 你\n5 号 → 你\n6 号 → 你\n\n<color=#7FDDA0>" + lastVerdict + "</color>");
+        sb.Append(Loc.F("你的投票：阿呆（你）\n1 号 → 你\n2 号 → 你\n3 号 → 你\n4 号 → 你\n5 号 → 你\n6 号 → 你\n\n<color=#7FDDA0>{0}</color>", lastVerdict));
         ShowVoteResultModal(sb.ToString(), true);
     }
 
@@ -1986,7 +2086,7 @@ public class TutorialDirector : MonoBehaviour
                 trialFallToPos = new Vector3(playerT.position.x, 0.53f, playerT.position.z);
                 trialFallFromRot = playerT.rotation;
                 trialFallToRot = Quaternion.Euler(-90f, playerT.eulerAngles.y, 0f);
-                Toast("你（" + AmbushRoleName + "）被 2 号扑倒在地！", 2.4f);
+                Toast(Loc.F("你（{0}）被 2 号扑倒在地！", Loc.T(AmbushRoleName)), 2.4f);
             }
         }
         else if (trialDownPhase == 2)
@@ -2057,6 +2157,9 @@ public class TutorialDirector : MonoBehaviour
     /// </summary>
     private void OpenDeadMeetingModal(string title, string body, string verdict)
     {
+        title = Loc.T(title);
+        body = Loc.T(body);
+        verdict = Loc.T(verdict);
         ui.SetNotice("");
         CurrentPhase = Phase.Meeting;
         modalOpenedFrame = Time.frameCount;
@@ -2090,11 +2193,11 @@ public class TutorialDirector : MonoBehaviour
     {
         if (CurrentPhase != Phase.Meeting) return;
         meetingWin = true;
-        lastVerdict = verdict;
+        lastVerdict = Loc.T(verdict);
         var sb = new StringBuilder();
-        sb.Append("你的投票：<color=#A8B8D0>无（你已阵亡，没有投票权，只能旁观）</color>\n\n");
-        sb.Append("1 号 → 2 号\n2 号 → 弃票\n3 号 → 2 号\n4 号 → 2 号\n5 号 → 2 号\n6 号 → 2 号\n\n");
-        sb.Append("<color=#F0A04B>得票情况：2 号 5 票    弃票 1 票</color>\n\n");
+        sb.Append(Loc.T("你的投票：<color=#A8B8D0>无（你已阵亡，没有投票权，只能旁观）</color>\n\n"));
+        sb.Append(Loc.T("1 号 → 2 号\n2 号 → 弃票\n3 号 → 2 号\n4 号 → 2 号\n5 号 → 2 号\n6 号 → 2 号\n\n"));
+        sb.Append(Loc.T("<color=#F0A04B>得票情况：2 号 5 票    弃票 1 票</color>\n\n"));
         sb.Append("<color=#7FDDA0>" + lastVerdict + "</color>");
         ShowVoteResultModal(sb.ToString(), true);
     }
@@ -2103,14 +2206,14 @@ public class TutorialDirector : MonoBehaviour
     private void OpenStreamerMeeting()
     {
         OpenDeadMeetingModal("会议 · 谁最可疑？（你已阵亡，只能旁观）",
-            "1 号（好人）：「主播侠在会议按钮旁边被刀了！我亲眼看到 2 号动的手！」\n" +
-            "2 号：「不是我！我根本没靠近过它！你们别听 1 号瞎说！」\n" +
-            "3 号：「我也看到了，案发时只有 2 号在主播侠身边，它身上还沾着灰。」\n" +
-            "4 号：「主播侠的阵亡提示也确认它出局了——凶手就是 2 号！我投 2 号。」\n" +
-            "5 号：「我跟票，投 2 号。」\n" +
-            "6 号：「2 号别装了，我也投 2 号。」\n\n" +
-            "<color=#A8B8D0>你（主播侠）已经阵亡：阵亡玩家没有投票权，只能旁观好人队友投票。\n" +
-            "下面的投票按钮全部不可点击（灰色）：</color>",
+            Loc.T("1 号（好人）：「主播侠在会议按钮旁边被刀了！我亲眼看到 2 号动的手！」\n") +
+            Loc.T("2 号：「不是我！我根本没靠近过它！你们别听 1 号瞎说！」\n") +
+            Loc.T("3 号：「我也看到了，案发时只有 2 号在主播侠身边，它身上还沾着灰。」\n") +
+            Loc.T("4 号：「主播侠的阵亡提示也确认它出局了——凶手就是 2 号！我投 2 号。」\n") +
+            Loc.T("5 号：「我跟票，投 2 号。」\n") +
+            Loc.T("6 号：「2 号别装了，我也投 2 号。」\n\n") +
+            Loc.T("<color=#A8B8D0>你（主播侠）已经阵亡：阵亡玩家没有投票权，只能旁观好人队友投票。\n") +
+            Loc.T("下面的投票按钮全部不可点击（灰色）：</color>"),
             "2 号被投出！好人阵营根据主播侠的阵亡提示和 1 号的目击证词锁定了凶手。");
     }
 
@@ -2118,14 +2221,14 @@ public class TutorialDirector : MonoBehaviour
     private void OpenScreamerMeeting()
     {
         OpenDeadMeetingModal("会议（尖叫被动强制拉起）· 谁最可疑？（你已阵亡，只能旁观）",
-            "1 号（好人）：「刚才那声刺耳的尖叫，是尖叫侠被击杀时的被动——会议被强制拉起来了！」\n" +
-            "2 号：「胡说！我只是刚好站在它旁边！」\n" +
-            "3 号：「尖叫侠只有被击杀才会强制拉会，而且案发时只有 2 号在它身边。」\n" +
-            "4 号：「尖叫侠的被动不会骗人——它被刀了才拉会，凶手就是 2 号！我投 2 号。」\n" +
-            "5 号：「我跟票，投 2 号。」\n" +
-            "6 号：「2 号别装了，我也投 2 号。」\n\n" +
-            "<color=#A8B8D0>你（尖叫侠）已经阵亡：阵亡玩家没有投票权，只能旁观好人队友投票。\n" +
-            "下面的投票按钮全部不可点击（灰色）：</color>",
+            Loc.T("1 号（好人）：「刚才那声刺耳的尖叫，是尖叫侠被击杀时的被动——会议被强制拉起来了！」\n") +
+            Loc.T("2 号：「胡说！我只是刚好站在它旁边！」\n") +
+            Loc.T("3 号：「尖叫侠只有被击杀才会强制拉会，而且案发时只有 2 号在它身边。」\n") +
+            Loc.T("4 号：「尖叫侠的被动不会骗人——它被刀了才拉会，凶手就是 2 号！我投 2 号。」\n") +
+            Loc.T("5 号：「我跟票，投 2 号。」\n") +
+            Loc.T("6 号：「2 号别装了，我也投 2 号。」\n\n") +
+            Loc.T("<color=#A8B8D0>你（尖叫侠）已经阵亡：阵亡玩家没有投票权，只能旁观好人队友投票。\n") +
+            Loc.T("下面的投票按钮全部不可点击（灰色）：</color>"),
             "2 号被投出！尖叫侠的尖叫强制拉起会议，好人队友当场把凶手 2 号投出。");
     }
 
@@ -2168,8 +2271,8 @@ public class TutorialDirector : MonoBehaviour
             {
                 trialTimer -= Time.deltaTime;
                 float left = Mathf.Max(0f, trialTimer);
-                ui.SetNotice("复仇刀：倒计时 " + left.ToString("F1") + " 秒\n追上 4 号，靠近 2 米内按 V 出刀（或不出刀）");
-                TrialStatus("复仇刀倒计时：" + left.ToString("F1") + " 秒 · 追上 4 号并按 V 出刀");
+                ui.SetNotice(Loc.F("复仇刀：倒计时 {0} 秒\n追上 4 号，靠近 2 米内按 V 出刀（或不出刀）", left.ToString("F1")));
+                TrialStatus(Loc.F("复仇刀倒计时：{0} 秒 · 追上 4 号并按 V 出刀", left.ToString("F1")));
                 if (trialTimer <= 0f)
                 {
                     trialTimerOn = false;
@@ -2207,9 +2310,9 @@ public class TutorialDirector : MonoBehaviour
         trialTimer = AvengerKnifeTime;
         trialTimerOn = true;
         TrialSetStep(1);
-        ui.SetNotice("复仇刀：倒计时 " + AvengerKnifeTime.ToString("F0") + ".0 秒\n追上 4 号，靠近 2 米内按 V 出刀（或不出刀）");
+        ui.SetNotice(Loc.F("复仇刀：倒计时 {0} 秒\n追上 4 号，靠近 2 米内按 V 出刀（或不出刀）", AvengerKnifeTime.ToString("F0") + ".0"));
         Toast("3 号倒下了！复仇刀激活——快追上 4 号按 V 出刀！", 4.0f);
-        TrialStatus("复仇刀倒计时：" + AvengerKnifeTime.ToString("F0") + ".0 秒 · 追上 4 号并按 V 出刀");
+        TrialStatus(Loc.F("复仇刀倒计时：{0} 秒 · 追上 4 号并按 V 出刀", AvengerKnifeTime.ToString("F0") + ".0"));
         // 4 号逃跑路线：从 3 号身后沿段 A 北侧向东跑到入口方向
         avengerFleePath = new[]
         {
@@ -2310,7 +2413,7 @@ public class TutorialDirector : MonoBehaviour
             var npc = comp.GetComponent<NpcController>();
             if (npc != null)
             {
-                ui.SetInteractHint(npc.IsDead ? "" : "按 F 与 " + npc.DisplayName + " 对话");
+                ui.SetInteractHint(npc.IsDead ? "" : Loc.F("按 F 与 {0} 对话", npc.DisplayName));
                 return;
             }
             ui.SetInteractHint(target.KeyHint);
@@ -2363,7 +2466,7 @@ public class TutorialDirector : MonoBehaviour
                 if (trialTimerOn)
                 {
                     trialTimer -= Time.deltaTime;
-                    TrialStatus("雷达开启中：全图绿色光点已显示 · 剩余 " + Mathf.Max(0f, trialTimer).ToString("F1") + " 秒（按鼠标右键收起设备）");
+                    TrialStatus(Loc.F("雷达开启中：全图绿色光点已显示 · 剩余 {0} 秒（按鼠标右键收起设备）", Mathf.Max(0f, trialTimer).ToString("F1")));
                     if (trialTimer <= 0f) StopRadar(false);
                 }
                 break;
@@ -2371,7 +2474,7 @@ public class TutorialDirector : MonoBehaviour
                 if (trialInvisible && trialTimerOn)
                 {
                     trialTimer -= Time.deltaTime;
-                    TrialStatus("隐身中：剩余 " + Mathf.Max(0f, trialTimer).ToString("F1") + " 秒（按 V 击杀）");
+                    TrialStatus(Loc.F("隐身中：剩余 {0} 秒（按 V 击杀）", Mathf.Max(0f, trialTimer).ToString("F1")));
                     if (trialTimer <= 0f)
                     {
                         trialTimerOn = false; trialInvisible = false;
@@ -2384,7 +2487,7 @@ public class TutorialDirector : MonoBehaviour
                 if (trialTimerOn)
                 {
                     trialTimer -= Time.deltaTime;
-                    TrialStatus("狂战倒计时：" + Mathf.Max(0f, trialTimer).ToString("F1") + " 秒（击杀一名玩家后重置）");
+                    TrialStatus(Loc.F("狂战倒计时：{0} 秒（击杀一名玩家后重置）", Mathf.Max(0f, trialTimer).ToString("F1")));
                     if (trialTimer <= 0f)
                     {
                         trialTimerOn = false;
@@ -2399,7 +2502,7 @@ public class TutorialDirector : MonoBehaviour
                 if (stepIndex == 1 && trialTimerOn)
                 {
                     trialTimer -= Time.deltaTime;
-                    TrialStatus("猎杀时刻：存活 " + Mathf.Max(0f, trialTimer).ToString("F1") + " 秒（按 C 翻滚，Shift 奔跑）");
+                    TrialStatus(Loc.F("猎杀时刻：存活 {0} 秒（按 C 翻滚，Shift 奔跑）", Mathf.Max(0f, trialTimer).ToString("F1")));
                     if (trialTimer <= 0f)
                     {
                         trialTimerOn = false;
@@ -2538,8 +2641,8 @@ public class TutorialDirector : MonoBehaviour
         }
         if (bombPhase != 2) return;
         bombTimer -= Time.deltaTime;
-        string holderName = bombHolder + " 号";
-        TrialStatus("炸弹倒计时：" + Mathf.Max(0f, bombTimer).ToString("F1") + " 秒（在 " + holderName + " 身上 · 靠近另一名玩家按鼠标左键传递）");
+        string holderName = Loc.Player(bombHolder + " 号");
+        TrialStatus(Loc.F("炸弹倒计时：{0} 秒（在 {1} 身上 · 靠近另一名玩家按鼠标左键传递）", Mathf.Max(0f, bombTimer).ToString("F1"), holderName));
         if (bombTimer <= 0f)
         {
             bombPhase = 3;
@@ -2556,7 +2659,7 @@ public class TutorialDirector : MonoBehaviour
             }
             else
             {
-                TrialFail("炸弹在 " + holderName + " 身上爆炸", "你没有在倒计时结束前把炸弹传给 2 号——炸弹在 " + holderName + " 身上爆炸了。\n\n<color=#A8B8D0>提示：对 1 号按 V 安放 → 倒计时出现后走到 2 号身边按鼠标左键传递。按 R 重来。</color>");
+                TrialFail(Loc.F("炸弹在 {0} 身上爆炸", holderName), Loc.F("你没有在倒计时结束前把炸弹传给 2 号——炸弹在 {0} 身上爆炸了。\n\n<color=#A8B8D0>提示：对 1 号按 V 安放 → 倒计时出现后走到 2 号身边按鼠标左键传递。按 R 重来。</color>", holderName));
             }
         }
     }
@@ -2570,7 +2673,7 @@ public class TutorialDirector : MonoBehaviour
             if (pipeIsEngineer)
             {
                 pipeTimer -= Time.deltaTime;
-                TrialStatus("管道内停留倒计时：" + Mathf.Max(0f, pipeTimer).ToString("F1") + " 秒（按 F 提前离开）");
+                TrialStatus(Loc.F("管道内停留倒计时：{0} 秒（按 F 提前离开）", Mathf.Max(0f, pipeTimer).ToString("F1")));
                 if (trialTapF) { ExitPipe(false); return; }
                 if (pipeTimer <= 0f) { ExitPipe(true); return; }
             }
@@ -2589,13 +2692,13 @@ public class TutorialDirector : MonoBehaviour
                 if (Input.GetKey(KeyCode.F) || debugHoldF)
                 {
                     holdFTimer += Time.deltaTime;
-                    TrialStatus("长按 F 钻入井盖… " + Mathf.Min(1f, holdFTimer).ToString("0%"));
+                    TrialStatus(Loc.F("长按 F 钻入井盖… {0}", Mathf.Min(1f, holdFTimer).ToString("0%")));
                     if (holdFTimer >= 1f) { holdFTimer = 0f; EnterPipe(); }
                 }
                 else
                 {
                     holdFTimer = 0f;
-                    TrialStatus("在井盖旁长按 F 约 1 秒钻入（当前 " + d.ToString("F1") + " 米）");
+                    TrialStatus(Loc.F("在井盖旁长按 F 约 1 秒钻入（当前 {0} 米）", d.ToString("F1")));
                 }
             }
         }
@@ -2675,8 +2778,9 @@ public class TutorialDirector : MonoBehaviour
         txt.alignment = TMPro.TextAlignmentOptions.Center;
         txt.enableWordWrapping = false;
         txt.overflowMode = TMPro.TextOverflowModes.Overflow;
-        txt.text = "井盖";
+        txt.text = Loc.T("井盖");
         txt.raycastTarget = false;
+        pipeManholeLabel = txt;
         labelGo.AddComponent<WorldBillboard>();
     }
 }

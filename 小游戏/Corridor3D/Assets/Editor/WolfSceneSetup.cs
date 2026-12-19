@@ -48,78 +48,50 @@ public static class WolfSceneSetup
         return result.ToString();
     }
 
-    /// <summary>重建 Resources/NotoSansSC SDF 动态字体资产（开源 Noto Sans SC）并设为 TMP 默认字体。</summary>
+    /// <summary>重建 Resources/NotoSansSC SDF（主字体）+ NotoSansKR SDF / NotoSansThai SDF（韩语 / 泰语回退字体）动态字体资产，并设为 TMP 默认字体。</summary>
     public static string RebuildFont()
     {
         var font = AssetDatabase.LoadAssetAtPath<Font>(FontSourcePath);
         if (font == null) return "FONT_SOURCE_NOT_FOUND: " + FontSourcePath;
 
         if (!AssetDatabase.IsValidFolder("Assets/Resources")) AssetDatabase.CreateFolder("Assets", "Resources");
-        if (File.Exists(FontAssetPath)) AssetDatabase.DeleteAsset(FontAssetPath);
-        if (File.Exists(OldFontAssetPath)) AssetDatabase.DeleteAsset(OldFontAssetPath);
-
-        // 清理旧的坏引用（TMP Settings 里可能还指向被删掉的老资产）
+        DeleteIfExists(FontAssetPath);
+        DeleteIfExists(OldFontAssetPath);
+        DeleteIfExists("Assets/Resources/NotoSansKR SDF.asset");
+        DeleteIfExists("Assets/Resources/NotoSansThai SDF.asset");
         AssetDatabase.Refresh();
 
-        // 高采样 + 大图集：48/6/1024 在 2K 屏上发糊、4K 更不够用；改成 96/10/4096（24 个角色的全部文案约 700 字能装进单张图集，避免动态多图集分页问题）。
-        var fa = TMP_FontAsset.CreateFontAsset(font, 96, 10, GlyphRenderMode.SDFAA, 4096, 4096, AtlasPopulationMode.Dynamic, true);
-        if (fa == null) return "CreateFontAsset_FAILED";
-        fa.name = FontAssetName;
+        // 主字体：简体中文 + 欧洲语言 + 繁体 / 日语用字（日文假名、繁体字、带重音的拉丁字母都在 Noto Sans SC 内）
+        // 采样 96 / padding 10 / 4096 单图集；开启多图集后，运行时遇到没预烘的字会自动开新页，不会缺字。
+        string mainChars = CollectGlyphs() + "语言管理点击选择界面语言立即生效并会记住你的选择返回" + CollectLocaleChars(new[] { "zh-TW", "ja", "en", "pt-BR", "es-ES", "fr", "de" });
+        string mainMissing;
+        var fa = BuildFontAsset(font, FontAssetName, mainChars, 4096, out mainMissing);
+        if (fa == null) return "CreateFontAsset_FAILED(main)";
 
-        if (fa.material == null)
+        // 韩语回退字体（Noto Sans SC 不含谚文）
+        var krFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/NotoSansKR-Regular.ttf");
+        TMP_FontAsset krFa = null;
+        string krMissing = "";
+        if (krFont != null)
         {
-            var sh = Shader.Find("TextMeshPro/Distance Field");
-            if (sh == null) sh = Shader.Find("TextMeshPro/Mobile/Distance Field");
-            if (sh == null) return "TMP_SHADER_NOT_FOUND";
-            var mat = new Material(sh);
-            mat.name = FontAssetName + " Material";
-            fa.material = mat;
+            krFa = BuildFontAsset(krFont, "NotoSansKR SDF", CollectLocaleChars(new[] { "ko" }), 2048, out krMissing);
+            if (krFa == null) return "CreateFontAsset_FAILED(kr)";
         }
-        fa.material.name = FontAssetName + " Material";
-
-        AssetDatabase.CreateAsset(fa, FontAssetPath);
-        AssetDatabase.AddObjectToAsset(fa.material, fa);
-        var added = new HashSet<Object>();
-        added.Add(fa.material);
-        if (fa.atlasTextures != null)
+        // 泰语回退字体（Noto Sans SC 不含泰文）
+        var thFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/NotoSansThai-Regular.ttf");
+        TMP_FontAsset thFa = null;
+        string thMissing = "";
+        if (thFont != null)
         {
-            foreach (var tex in fa.atlasTextures)
-            {
-                if (tex == null || added.Contains(tex)) continue;
-                tex.name = FontAssetName + " Atlas";
-                AssetDatabase.AddObjectToAsset(tex, fa);
-                added.Add(tex);
-            }
+            thFa = BuildFontAsset(thFont, "NotoSansThai SDF", CollectLocaleChars(new[] { "th" }), 1024, out thMissing);
+            if (thFa == null) return "CreateFontAsset_FAILED(th)";
         }
 
-        // 预烘一批常用字（动态模式下运行时还能继续补字）
-        string glyphs = CollectGlyphs();
-        string missing = "";
-        bool ok = false;
-        try { ok = fa.TryAddCharacters(glyphs, out missing); }
-        catch (System.Exception e) { missing = "EX:" + e.Message; }
-
-        if (fa.atlasTextures != null)
-        {
-            foreach (var tex in fa.atlasTextures)
-            {
-                if (tex == null || added.Contains(tex)) continue;
-                tex.name = FontAssetName + " Atlas";
-                AssetDatabase.AddObjectToAsset(tex, fa);
-                added.Add(tex);
-            }
-            if (fa.atlasTextures.Length > 0 && fa.atlasTextures[0] != null)
-            {
-                var atlas = fa.atlasTextures[0];
-                if (fa.material.HasProperty("_MainTex")) fa.material.SetTexture("_MainTex", atlas);
-                if (fa.material.HasProperty("_TextureWidth")) fa.material.SetFloat("_TextureWidth", atlas.width);
-                if (fa.material.HasProperty("_TextureHeight")) fa.material.SetFloat("_TextureHeight", atlas.height);
-            }
-        }
-
+        if (fa.fallbackFontAssetTable == null) fa.fallbackFontAssetTable = new List<TMP_FontAsset>();
+        fa.fallbackFontAssetTable.Clear();
+        if (krFa != null) fa.fallbackFontAssetTable.Add(krFa);
+        if (thFa != null) fa.fallbackFontAssetTable.Add(thFa);
         EditorUtility.SetDirty(fa);
-        EditorUtility.SetDirty(fa.material);
-        AssetDatabase.SaveAssets();
 
         // 设为 TMP 默认字体
         var settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
@@ -136,12 +108,112 @@ public static class WolfSceneSetup
         }
         AssetDatabase.SaveAssets();
 
-        return "font=" + AssetDatabase.GetAssetPath(fa) +
-               "; material=" + (fa.material != null ? fa.material.name : "null") +
+        return "main: font=" + AssetDatabase.GetAssetPath(fa) +
                "; atlas=" + (fa.atlasTextures != null ? fa.atlasTextures.Length : 0) +
                "; glyphs=" + (fa.characterTable != null ? fa.characterTable.Count : 0) +
-               "; tryAddOk=" + ok + "; missing=" + (missing != null && missing.Length > 20 ? missing.Length + "chars" : missing) +
-               "; has你=" + fa.HasCharacter('你') + "; has杀=" + fa.HasCharacter('杀');
+               "; tryAddOk=" + (mainMissing == null) + "; missing=" + (mainMissing != null && mainMissing.Length > 20 ? mainMissing.Length + "chars" : mainMissing) +
+               "; has你=" + fa.HasCharacter('你') + "; has杀=" + fa.HasCharacter('杀') +
+               " | kr: " + (krFa != null ? ("glyphs=" + (krFa.characterTable != null ? krFa.characterTable.Count : 0) + "; atlas=" + krFa.atlasTextures.Length + "; missing=" + (krMissing != null && krMissing.Length > 20 ? krMissing.Length + "chars" : krMissing)) : "NONE") +
+               " | th: " + (thFa != null ? ("glyphs=" + (thFa.characterTable != null ? thFa.characterTable.Count : 0) + "; atlas=" + thFa.atlasTextures.Length + "; missing=" + (thMissing != null && thMissing.Length > 20 ? thMissing.Length + "chars" : thMissing)) : "NONE");
+    }
+
+    private static void DeleteIfExists(string path)
+    {
+        if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
+    }
+
+    /// <summary>读取 Resources/Loc/loc_&lt;code&gt;.json 里所有译文的字符集合（去重）。</summary>
+    private static string CollectLocaleChars(string[] codes)
+    {
+        var set = new HashSet<char>();
+        foreach (var code in codes)
+        {
+            string path = Path.Combine(Application.dataPath, "Resources/Loc/loc_" + code + ".json");
+            if (!File.Exists(path)) continue;
+            try
+            {
+                var file = JsonUtility.FromJson<LocFile>(File.ReadAllText(path));
+                if (file != null && file.items != null)
+                {
+                    foreach (var it in file.items)
+                    {
+                        if (string.IsNullOrEmpty(it.v)) continue;
+                        foreach (char c in it.v) if (c > 31) set.Add(c);
+                    }
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[RebuildFont] read locale failed " + code + ": " + e.Message);
+            }
+        }
+        var sb = new System.Text.StringBuilder();
+        foreach (char c in set) sb.Append(c);
+        return sb.ToString();
+    }
+
+    /// <summary>创建一个动态 TMP 字体资产（含材质与图集子资产），预烘 chars，开启多图集。</summary>
+    private static TMP_FontAsset BuildFontAsset(Font font, string assetName, string chars, int atlasSize, out string missing)
+    {
+        missing = "";
+        string assetPath = "Assets/Resources/" + assetName + ".asset";
+        var fa = TMP_FontAsset.CreateFontAsset(font, 96, 10, GlyphRenderMode.SDFAA, atlasSize, atlasSize, AtlasPopulationMode.Dynamic, true);
+        if (fa == null) return null;
+        fa.name = assetName;
+        fa.isMultiAtlasTexturesEnabled = true;
+
+        if (fa.material == null)
+        {
+            var sh = Shader.Find("TextMeshPro/Distance Field");
+            if (sh == null) sh = Shader.Find("TextMeshPro/Mobile/Distance Field");
+            if (sh == null) return null;
+            var mat = new Material(sh);
+            fa.material = mat;
+        }
+        fa.material.name = assetName + " Material";
+
+        AssetDatabase.CreateAsset(fa, assetPath);
+        AssetDatabase.AddObjectToAsset(fa.material, fa);
+        var added = new HashSet<Object>();
+        added.Add(fa.material);
+        if (fa.atlasTextures != null)
+        {
+            foreach (var tex in fa.atlasTextures)
+            {
+                if (tex == null || added.Contains(tex)) continue;
+                tex.name = assetName + " Atlas";
+                AssetDatabase.AddObjectToAsset(tex, fa);
+                added.Add(tex);
+            }
+        }
+
+        string miss = "";
+        bool ok = false;
+        try { ok = fa.TryAddCharacters(chars, out miss); }
+        catch (System.Exception e) { miss = "EX:" + e.Message; }
+        missing = ok ? "" : miss;
+
+        if (fa.atlasTextures != null)
+        {
+            foreach (var tex in fa.atlasTextures)
+            {
+                if (tex == null || added.Contains(tex)) continue;
+                tex.name = assetName + " Atlas";
+                AssetDatabase.AddObjectToAsset(tex, fa);
+                added.Add(tex);
+            }
+            if (fa.atlasTextures.Length > 0 && fa.atlasTextures[0] != null)
+            {
+                var atlas = fa.atlasTextures[0];
+                if (fa.material.HasProperty("_MainTex")) fa.material.SetTexture("_MainTex", atlas);
+                if (fa.material.HasProperty("_TextureWidth")) fa.material.SetFloat("_TextureWidth", atlas.width);
+                if (fa.material.HasProperty("_TextureHeight")) fa.material.SetFloat("_TextureHeight", atlas.height);
+            }
+        }
+
+        EditorUtility.SetDirty(fa);
+        EditorUtility.SetDirty(fa.material);
+        return fa;
     }
 
     // ---------------------------------------------------------------- 场景

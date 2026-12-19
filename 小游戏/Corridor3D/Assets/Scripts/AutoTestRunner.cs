@@ -75,6 +75,7 @@ public class AutoTestRunner : MonoBehaviour
 
     public static void StartRun(string path)
     {
+        Loc.ForceForTest(GameLanguage.ZhCN); // 回归脚本按中文文案找按钮：先关闭手动/系统语言的影响
         tracePath = path.Replace("autotest_report.txt", "autotest_trace.txt");
         try { if (File.Exists(tracePath)) File.Delete(tracePath); } catch (System.Exception) { }
         var go = new GameObject("AutoTestRunner");

@@ -1,0 +1,124 @@
+你的角色	en	Your Role
+你的角色	pt-BR	Seu Papel
+你的角色	ja	あなたの役割
+你的角色	th	บทบาทของคุณ
+你的角色	zh-TW	你的角色
+你的角色	es-ES	Tu Rol
+你的角色	ko	내 역할
+你的角色	fr	Votre rôle
+你的角色	de	Deine Rolle
+游戏暂停	en	Game Paused
+游戏暂停	pt-BR	Jogo Pausado
+游戏暂停	ja	ゲーム一時停止
+游戏暂停	th	เกมหยุดชั่วคราว
+游戏暂停	zh-TW	遊戲暫停
+游戏暂停	es-ES	Juego en Pausa
+游戏暂停	ko	게임 일시정지
+游戏暂停	fr	Jeu en pause
+游戏暂停	de	Spiel pausiert
+继续游戏	en	Resume Game
+继续游戏	pt-BR	Continuar Jogo
+继续游戏	ja	ゲームを続ける
+继续游戏	th	เล่นเกมต่อ
+继续游戏	zh-TW	繼續遊戲
+继续游戏	es-ES	Continuar Partida
+继续游戏	ko	게임 계속하기
+继续游戏	fr	Reprendre la partie
+继续游戏	de	Spiel fortsetzen
+重新开始此关卡	en	Restart This Level
+重新开始此关卡	pt-BR	Reiniciar Este Nível
+重新开始此关卡	ja	このレベルをやり直す
+重新开始此关卡	th	เริ่มด่านนี้ใหม่
+重新开始此关卡	zh-TW	重新開始此關卡
+重新开始此关卡	es-ES	Reiniciar Este Nivel
+重新开始此关卡	ko	이 레벨 다시 시작
+重新开始此关卡	fr	Recommencer ce niveau
+重新开始此关卡	de	Level neu starten
+选择其他角色	en	Choose Another Role
+选择其他角色	pt-BR	Escolher Outro Papel
+选择其他角色	ja	別の役割を選ぶ
+选择其他角色	th	เลือกบทบาทอื่น
+选择其他角色	zh-TW	選擇其他角色
+选择其他角色	es-ES	Elegir Otro Rol
+选择其他角色	ko	다른 역할 선택
+选择其他角色	fr	Choisir un autre rôle
+选择其他角色	de	Andere Rolle wählen
+可训练	fr	Disponible
+可训练	de	Verfügbar
+靠近按 F 拉响	en	Press F nearby to sound it
+靠近按 F 拉响	pt-BR	Pressione F por perto para soar
+靠近按 F 拉响	ja	近づいて F で鳴らす
+靠近按 F 拉响	th	กด F ใกล้ๆ เพื่อส่งเสียง
+靠近按 F 拉响	es-ES	Pulsa F cerca para hacerlo sonar
+靠近按 F 拉响	ko	가까이서 F를 눌러 울리기
+靠近按 F 拉响	fr	Appuyez sur F à proximité pour le faire retentir
+靠近按 F 拉响	de	In der Nähe F drücken zum Auslösen
+紧急会议按钮	de	Notfallbesprechungs-Button
+弃票	ko	기권
+弃票	fr	S'abstenir
+弃票	de	Enthalten
+{0} 票	en	{0} votes
+{0} 票	pt-BR	{0} votos
+{0} 票	ja	{0} 票
+{0} 票	th	{0} คะแนน
+{0} 票	es-ES	{0} votos
+{0} 票	ko	{0}표
+{0} 票	fr	{0} voix
+{0} 票	de	{0} Stimmen
+查看结算	ko	결과 보기
+查看结算	fr	Voir le bilan
+查看结算	de	Ergebnis anzeigen
+跳过题目	fr	Passer le quiz
+跳过题目	de	Quiz überspringen
+进入小测（3 题）	ko	퀴즈 시작 (3문제)
+进入小测（3 题）	fr	Commencer le quiz (3 questions)
+进入小测（3 题）	de	Quiz starten (3 Fragen)
+查看投票结果	fr	Voir le résultat du vote
+查看投票结果	de	Abstimmungsergebnis ansehen
+开始教学	ko	튜토리얼 시작
+开始教学	fr	Commencer le tutoriel
+开始教学	de	Tutorial starten
+良民阵营	ko	선한 진영
+良民阵营	fr	Faction des Gentils
+良民阵营	de	Gute Fraktion
+杀手阵营	ko	킬러 진영
+杀手阵营	fr	Faction des Tueurs
+杀手阵营	de	Killer-Fraktion
+中立阵营	fr	Faction Neutre
+中立阵营	de	Neutrale Fraktion
+{0}被投出！好人阵营获胜。	en	{0} was voted out! The good faction wins.
+{0}被投出！好人阵营获胜。	pt-BR	{0} foi eliminado! A facção dos bons vence.
+{0}被投出！好人阵营获胜。	ja	{0} が追放されました！善良陣営の勝利。
+{0}被投出！好人阵营获胜。	th	{0} ถูกโหวตออก! ฝ่ายคนดีชนะ
+{0}被投出！好人阵营获胜。	zh-TW	{0}被投出！好人陣營獲勝。
+{0}被投出！好人阵营获胜。	es-ES	{0} ha sido expulsado. ¡Gana la facción de los buenos!
+{0}被投出！好人阵营获胜。	ko	{0}가 투표로 퇴장되었습니다! 선한 진영 승리.
+{0}被投出！好人阵营获胜。	fr	{0} a été éliminé ! La faction des gentils gagne.
+{0}被投出！好人阵营获胜。	de	{0} wurde herausgewählt! Die gute Fraktion gewinnt.
+你没有投 {0}——无人被投出，好人阵营失败。	en	You didn't vote for {0} - no one was voted out and the good faction loses.
+你没有投 {0}——无人被投出，好人阵营失败。	pt-BR	Você não votou em {0} - ninguém foi eliminado e a facção dos bons perde.
+你没有投 {0}——无人被投出，好人阵营失败。	ja	{0} に投票しませんでした——誰も追放されず、善良陣営の敗北。
+你没有投 {0}——无人被投出，好人阵营失败。	th	คุณไม่ได้โหวต {0} - ไม่มีใครถูกโหวตออก ฝ่ายคนดีแพ้
+你没有投 {0}——无人被投出，好人阵营失败。	zh-TW	你沒有投 {0}——無人被投出，好人陣營失敗。
+你没有投 {0}——无人被投出，好人阵营失败。	es-ES	No votaste por {0}: nadie fue expulsado y la facción de los buenos pierde.
+你没有投 {0}——无人被投出，好人阵营失败。	ko	{0}에게 투표하지 않았습니다. 아무도 퇴장되지 않아 선한 진영이 패배했습니다.
+你没有投 {0}——无人被投出，好人阵营失败。	fr	Vous n'avez pas voté pour {0} — personne n'est éliminé et la faction des gentils perd.
+你没有投 {0}——无人被投出，好人阵营失败。	de	Du hast nicht für {0} gestimmt – niemand wurde herausgewählt und die gute Fraktion verliert.
+{0} 被投出，你暂时安全。	en	{0} was voted out; you're safe for now.
+{0} 被投出，你暂时安全。	pt-BR	{0} foi eliminado; você está seguro por enquanto.
+{0} 被投出，你暂时安全。	ja	{0} が追放されました。今のところは安全です。
+{0} 被投出，你暂时安全。	th	{0} ถูกโหวตออก ตอนนี้คุณปลอดภัยแล้ว
+{0} 被投出，你暂时安全。	zh-TW	{0} 被投出，你暫時安全。
+{0} 被投出，你暂时安全。	es-ES	{0} ha sido expulsado; por ahora estás a salvo.
+{0} 被投出，你暂时安全。	ko	{0}가 투표로 퇴장되었습니다. 당분간 안전합니다.
+{0} 被投出，你暂时安全。	fr	{0} a été éliminé ; vous êtes en sécurité pour l'instant.
+{0} 被投出，你暂时安全。	de	{0} wurde herausgewählt; du bist vorerst in Sicherheit.
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	en	{0} was voted out... Killer No. 2 is still in play and the good faction loses.
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	pt-BR	{0} foi eliminado... O assassino nº 2 continua em jogo e a facção dos bons perde.
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	ja	{0} が追放されました……殺し屋2番が場に残り、善良陣営は敗北しました。
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	th	{0} ถูกโหวตออก... นักฆ่าหมายเลข 2 ยังอยู่ในเกม ฝ่ายคนดีแพ้
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	zh-TW	{0} 被投出……兇手 2 號還留在場上，好人陣營失敗。
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	es-ES	{0} ha sido expulsado... El asesino n.º 2 sigue en juego y la facción de los buenos pierde.
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	ko	{0}가 투표로 퇴장되었습니다... 킬러 2번이 아직 현장에 남아 선한 진영이 패배했습니다.
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	fr	{0} a été éliminé... Le tueur n°2 est toujours en jeu et la faction des gentils perd.
+{0} 被投出……凶手 2 号还留在场上，好人阵营失败。	de	{0} wurde herausgewählt... Killer Nr. 2 ist noch im Spiel und die gute Fraktion verliert.

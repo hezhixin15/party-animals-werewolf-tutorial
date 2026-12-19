@@ -116,20 +116,32 @@ public static class RoleDatabase
 
     public static string GetAppearanceLabel(string id)
     {
-        foreach (var a in Appearances) if (a.id == id) return a.label;
-        return "未知";
+        foreach (var a in Appearances)
+        {
+            if (a.id == id)
+            {
+                if (a.label == "自己") return Loc.T("自己");
+                if (a.label.EndsWith(" 号")) return Loc.Player(a.label);
+                return Loc.T(a.label);
+            }
+        }
+        return Loc.T("未知");
     }
 
+    /// <summary>按中文原名或本地化后的名字查找角色，返回本地化副本（faction 等逻辑字段不受影响）。</summary>
     public static RoleData GetRole(string name)
     {
-        foreach (var r in Roles) if (r.name == name) return r;
-        return Roles[0];
+        foreach (var r in Roles)
+        {
+            if (r.name == name || Loc.T(r.name) == name) return Loc.LocalizeRole(r);
+        }
+        return Loc.LocalizeRole(Roles[0]);
     }
 
     public static string FactionLabel(Faction f)
     {
-        if (f == Faction.Good) return "良民（好人）";
-        if (f == Faction.Killer) return "杀手（坏人）";
-        return "中立";
+        if (f == Faction.Good) return Loc.T("良民（好人）");
+        if (f == Faction.Killer) return Loc.T("杀手（坏人）");
+        return Loc.T("中立");
     }
 }
