@@ -14,7 +14,7 @@ using System.Runtime.InteropServices;
 /// </summary>
 internal static class Program
 {
-    private const string PayloadVersion = "2026-12-20.4";
+    private const string PayloadVersion = "2026-12-20.5";
     private const string GameExeName = "Corridor3D.exe";
     private const string ResourceName = "payload.zip";
 
